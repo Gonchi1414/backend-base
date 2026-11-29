@@ -163,3 +163,79 @@ erDiagram
         datetime fecha_pago
     }
 ```
+
+---
+
+## 4. Diagrama de Componentes (Arquitectura Multi-Tenant)
+
+La plataforma adopta una arquitectura **Multi-Tenant con Base de Datos Compartida y Columna Discriminadora (`fraternidad_id`)**, complementada con políticas *Row-Level Security (RLS)*. Esto permite alojar múltiples fraternidades con bajo costo operativo, facilitar que un usuario pertenezca a varias instituciones con una sola cuenta y escalar los 6 módulos del sistema.
+
+```mermaid
+flowchart TB
+    subgraph Clientes ["Capa de Presentación (Clientes)"]
+        WebAdmin["Panel Web Super Admin"]
+        WebDir["Panel Web Directiva (Presidente, Tesorero, Kardex)"]
+        AppMovil["App Móvil / PWA (Fraternos y Guías)"]
+        OfflineSync["Cola Local Offline (Escaneo QR en Entradas/Ensayos)"]
+    end
+
+    subgraph Seguridad ["Capa de Acceso y Seguridad (Backend API)"]
+        Gateway["API Gateway / Router REST"]
+        AuthMW["Middleware Autenticación JWT (usuario_id, es_super_admin)"]
+        TenantMW["Middleware Multi-Tenant y RBAC (fraternidad_id, rol, estado suscripción)"]
+    end
+
+    subgraph Negocio ["Capa de Lógica de Negocio (Módulos)"]
+        Mod1["Módulo 1: Administración Global (Tenants, Planes, Auditoría)"]
+        Mod2["Módulo 2: Usuarios, Membresías y Roles"]
+        Mod3["Módulo 3: Estructura Interna (Bloques y Kardex)"]
+        Mod4["Módulo 4: Eventos, Asistencia QR y Multas"]
+        Mod5["Módulo 5: Finanzas, Cuotas y Aportes"]
+        Mod6["Módulo 6: Logística (Trajes, Bandas, Avisos)"]
+        CronJobs["Procesos Programados (Cron Vencimientos y Multas)"]
+    end
+
+    subgraph Externos ["Servicios Externos"]
+        PagosQR["Conciliación / QR Simple Bolivia"]
+        Notif["Notificaciones (WhatsApp, Email, Push)"]
+        Storage["Almacenamiento Archivos (Fotos, Logos, Comprobantes)"]
+    end
+
+    subgraph Datos ["Capa de Persistencia (PostgreSQL)"]
+        DBGlobal[("Tablas Globales (Usuarios, Fraternidades, Planes, Suscripciones, Catálogos)")]
+        DBTenant[("Tablas Multi-Tenant (Membresías, Bloques, Eventos, Asistencias, Cuotas, Pagos)")]
+    end
+
+    AppMovil <--> OfflineSync
+    WebAdmin --> Gateway
+    WebDir --> Gateway
+    AppMovil --> Gateway
+
+    Gateway --> AuthMW
+    AuthMW -->|"Rutas Globales (/api/admin/*)"| Mod1
+    AuthMW -->|"Rutas por Fraternidad (/api/tenant/*)"| TenantMW
+
+    TenantMW --> Mod2
+    TenantMW --> Mod3
+    TenantMW --> Mod4
+    TenantMW --> Mod5
+    TenantMW --> Mod6
+
+    CronJobs --> Mod1
+    CronJobs --> Mod4
+
+    Mod1 --> DBGlobal
+    Mod2 --> DBGlobal
+    Mod2 --> DBTenant
+    Mod3 --> DBTenant
+    Mod4 --> DBTenant
+    Mod5 --> DBTenant
+    Mod6 --> DBTenant
+
+    Mod5 --> PagosQR
+    Mod1 --> Notif
+    Mod6 --> Notif
+    Mod1 --> Storage
+    Mod2 --> Storage
+    Mod5 --> Storage
+```
