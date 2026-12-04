@@ -2,6 +2,9 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import prisma from "./lib/prisma.js";
+import authRoutes from "./modules/auth/auth.routes.js";
+import adminRoutes from "./modules/modulo1-admin/admin.routes.js";
+import userRoutes from "./modules/modulo2-usuarios/user.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -28,6 +31,11 @@ app.get("/api/health", async (_req, res) => {
     });
   }
 });
+
+// Montaje de módulos de negocio
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/users", userRoutes);
 
 app.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);

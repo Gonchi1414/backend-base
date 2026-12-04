@@ -6,10 +6,258 @@ datasource db {
   provider = "postgresql"
 }
 
+enum EstadoFraternidad {
+  Pendiente
+  Activa
+  Gracia
+  Suspendida
+  Baja
+}
+
+enum EstadoSuscripcion {
+  Activa
+  Gracia
+  Vencida
+  Cancelada
+}
+
+// ============================================================================
+// MÓDULO 1 & AUTH: Tablas Globales y Catálogos en 3FN
+// ============================================================================
+
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String
-  password  String
-  createdAt DateTime @default(now())
+  id               Int              @id @default(autoincrement())
+  ci               String?          @unique
+  email            String           @unique
+  name             String
+  password         String
+  telefono         String?
+  esSuperAdmin     Boolean          @default(false)
+  activo           Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+
+  membresias       Membresia[]
+  pagosRegistrados PagoPlataforma[]
+  auditorias       AuditoriaLog[]
+}
+
+model Danza {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @unique
+  fraternidades Fraternidad[]
+}
+
+model Ciudad {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @unique
+  departamento  String
+  asociaciones  Asociacion[]
+  fraternidades Fraternidad[]
+}
+
+model Asociacion {
+  id            Int           @id @default(autoincrement())
+  nombre        String        @unique
+  ciudadId      Int
+  ciudad        Ciudad        @relation(fields: [ciudadId], references: [id])
+  fraternidades Fraternidad[]
+}
+
+model Fraternidad {
+  id            Int               @id @default(autoincrement())
+  nombre        String
+  slug          String            @unique
+  danzaId       Int
+  ciudadId      Int
+  asociacionId  Int?
+  logoUrl       String?
+  estado        EstadoFraternidad @default(Pendiente)
+  fechaCreacion DateTime          @default(now())
+
+  danza         Danza             @relation(fields: [danzaId], references: [id])
+  ciudad        Ciudad            @relation(fields: [ciudadId], references: [id])
+  asociacion    Asociacion?       @relation(fields: [asociacionId], references: [id])
+  suscripciones Suscripcion[]
+  roles         Rol[]
+  bloques       Bloque[]
+  membresias    Membresia[]
+  gestiones     Gestion[]
+}
+
+model Plan {
+  id              Int           @id @default(autoincrement())
+  nombre          String        @unique
+  limiteFraternos Int
+  precioMensual   Decimal       @db.Decimal(10, 2)
+  precioAnual     Decimal       @db.Decimal(10, 2)
+  caracteristicas Json?
+  activo          Boolean       @default(true)
+  suscripciones   Suscripcion[]
+}
+
+model Suscripcion {
+  id               Int               @id @default(autoincrement())
+  fraternidadId    Int
+  planId           Int
+  fechaInicio      DateTime          @default(now())
+  fechaVencimiento DateTime
+  estado           EstadoSuscripcion @default(Activa)
+
+  fraternidad      Fraternidad       @relation(fields: [fraternidadId], references: [id])
+  plan             Plan              @relation(fields: [planId], references: [id])
+  pagos            PagoPlataforma[]
+}
+
+model PagoPlataforma {
+  id             Int         @id @default(autoincrement())
+  suscripcionId  Int
+  monto          Decimal     @db.Decimal(10, 2)
+  metodoPago     String
+  comprobanteUrl String?
+  registradoPor  Int
+  fechaPago      DateTime    @default(now())
+
+  suscripcion    Suscripcion @relation(fields: [suscripcionId], references: [id])
+  admin          User        @relation(fields: [registradoPor], references: [id])
+}
+
+model AuditoriaLog {
+  id              Int      @id @default(autoincrement())
+  usuarioId       Int
+  accion          String
+  entidadAfectada String
+  entidadId       Int
+  detalleCambio   Json?
+  ipOrigen        String?
+  fechaHora       DateTime @default(now())
+
+  usuario         User     @relation(fields: [usuarioId], references: [id])
+}
+
+// ============================================================================
+// MÓDULOS 2 A 5: Tablas Multi-Tenant en 3FN
+// ============================================================================
+
+model Rol {
+  id            Int         @id @default(autoincrement())
+  fraternidadId Int
+  nombre        String
+  permisos      Json?
+
+  fraternidad   Fraternidad @relation(fields: [fraternidadId], references: [id])
+  membresias    Membresia[]
+
+  @@unique([fraternidadId, nombre])
+}
+
+model Bloque {
+  id            Int         @id @default(autoincrement())
+  fraternidadId Int
+  nombre        String
+  tipo          String      @default("Bloque")
+
+  fraternidad   Fraternidad @relation(fields: [fraternidadId], references: [id])
+  membresias    Membresia[]
+
+  @@unique([fraternidadId, nombre])
+}
+
+model Membresia {
+  id            Int              @id @default(autoincrement())
+  usuarioId     Int
+  fraternidadId Int
+  rolId         Int
+  bloqueId      Int?
+  estado        String           @default("Activo Nuevo")
+  codigoQr      String?          @unique
+  fechaIngreso  DateTime         @default(now())
+
+  usuario       User             @relation(fields: [usuarioId], references: [id])
+  fraternidad   Fraternidad      @relation(fields: [fraternidadId], references: [id])
+  rol           Rol              @relation(fields: [rolId], references: [id])
+  bloque        Bloque?          @relation(fields: [bloqueId], references: [id])
+  asistencias   Asistencia[]
+  cargos        CargoMembresia[]
+
+  @@unique([usuarioId, fraternidadId])
+}
+
+model Gestion {
+  id            Int         @id @default(autoincrement())
+  fraternidadId Int
+  anio          Int
+  titulo        String
+  activa        Boolean     @default(true)
+
+  fraternidad   Fraternidad @relation(fields: [fraternidadId], references: [id])
+  eventos       Evento[]
+  cuotas        Cuota[]
+
+  @@unique([fraternidadId, anio])
+}
+
+model Evento {
+  id              Int          @id @default(autoincrement())
+  gestionId       Int
+  titulo          String
+  tipo            String
+  fechaHora       DateTime
+  ubicacion       String?
+  montoMultaFalta Decimal      @default(0) @db.Decimal(10, 2)
+
+  gestion         Gestion      @relation(fields: [gestionId], references: [id])
+  asistencias     Asistencia[]
+}
+
+model Asistencia {
+  id           Int              @id @default(autoincrement())
+  eventoId     Int
+  membresiaId  Int
+  estado       String           @default("Presente")
+  horaRegistro DateTime         @default(now())
+
+  evento       Evento           @relation(fields: [eventoId], references: [id])
+  membresia    Membresia        @relation(fields: [membresiaId], references: [id])
+  cargosMulta  CargoMembresia[]
+
+  @@unique([eventoId, membresiaId])
+}
+
+model Cuota {
+  id          Int              @id @default(autoincrement())
+  gestionId   Int
+  concepto    String
+  montoBase   Decimal          @db.Decimal(10, 2)
+  fechaLimite DateTime
+
+  gestion     Gestion          @relation(fields: [gestionId], references: [id])
+  cargos      CargoMembresia[]
+}
+
+model CargoMembresia {
+  id               Int         @id @default(autoincrement())
+  membresiaId      Int
+  cuotaId          Int?
+  asistenciaId     Int?
+  descripcion      String
+  montoTotal       Decimal     @db.Decimal(10, 2)
+  estado           String      @default("Pendiente")
+  fechaVencimiento DateTime?
+
+  membresia        Membresia   @relation(fields: [membresiaId], references: [id])
+  cuota            Cuota?      @relation(fields: [cuotaId], references: [id])
+  asistencia       Asistencia? @relation(fields: [asistenciaId], references: [id])
+  pagos            Pago[]
+}
+
+model Pago {
+  id               Int            @id @default(autoincrement())
+  cargoMembresiaId Int
+  montoPagado      Decimal        @db.Decimal(10, 2)
+  metodo           String
+  comprobanteUrl   String?
+  estado           String         @default("Pendiente")
+  fechaPago        DateTime       @default(now())
+
+  cargoMembresia   CargoMembresia @relation(fields: [cargoMembresiaId], references: [id])
 }

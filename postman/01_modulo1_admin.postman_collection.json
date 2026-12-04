@@ -1,0 +1,498 @@
+{
+  "info": {
+    "_postman_id": "10000000-0000-4000-a000-000000000001",
+    "name": "01 - Módulo 1: Administración Global 100% (UC1 a UC9)",
+    "description": "Colección completa del Módulo 1 (Super Admin) mapeada 1 a 1 con los 9 Casos de Uso y diagramas de `docs/modulo1/diagramas_del_modulo_1_super_admin.md`.\n\nUsa automáticamente `Authorization: Bearer {{jwt_token}}`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "fraternidad_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "UC1 - Gestionar Super Admins",
+      "item": [
+        {
+          "name": "Listar Super Admins",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/super-admins",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "super-admins"]
+            }
+          }
+        },
+        {
+          "name": "Crear / Dar de Alta Nuevo Super Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ci\": \"7744112-CB\",\n  \"email\": \"coordinador.global@fraternidades.bo\",\n  \"name\": \"Valeria Rocha (Super Admin 2)\",\n  \"password\": \"SuperAdmin2026*\",\n  \"telefono\": \"+59176543210\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/super-admins",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "super-admins"]
+            }
+          }
+        },
+        {
+          "name": "Actualizar / Dar de Baja Super Admin",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"activo\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/super-admins/2",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "super-admins", "2"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC2 - Gestionar Catálogos Base (Danzas, Ciudades, Asociaciones)",
+      "item": [
+        {
+          "name": "Listar Todos los Catálogos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos"]
+            }
+          }
+        },
+        {
+          "name": "Crear Danza (Morenada)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Morenada\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos/danzas",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos", "danzas"]
+            }
+          }
+        },
+        {
+          "name": "Editar Danza",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Morenada Tradicional\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos/danzas/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos", "danzas", "1"]
+            }
+          }
+        },
+        {
+          "name": "Crear Ciudad (La Paz)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"La Paz\",\n  \"departamento\": \"La Paz\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos/ciudades",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos", "ciudades"]
+            }
+          }
+        },
+        {
+          "name": "Editar Ciudad",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nuestra Señora de La Paz\",\n  \"departamento\": \"La Paz\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos/ciudades/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos", "ciudades", "1"]
+            }
+          }
+        },
+        {
+          "name": "Crear Asociación (ACFGP)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"ACFGP - Asociación de Conjuntos Folklóricos del Gran Poder\",\n  \"ciudadId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos/asociaciones",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos", "asociaciones"]
+            }
+          }
+        },
+        {
+          "name": "Editar Asociación",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"ACFGP - Gran Poder La Paz\",\n  \"ciudadId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/catalogos/asociaciones/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "catalogos", "asociaciones", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC5 - Gestionar Planes y Precios",
+      "item": [
+        {
+          "name": "Listar Planes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/planes",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "planes"]
+            }
+          }
+        },
+        {
+          "name": "Crear Plan Institucional",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Plan Institucional Gran Poder\",\n  \"limiteFraternos\": 800,\n  \"precioMensual\": 350.00,\n  \"precioAnual\": 3500.00,\n  \"caracteristicas\": {\n    \"asistenciaQrOffline\": true,\n    \"pagosQrSimple\": true,\n    \"bloquesIlimitados\": true\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/planes",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "planes"]
+            }
+          }
+        },
+        {
+          "name": "Editar Plan y Precios",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limiteFraternos\": 1000,\n  \"precioMensual\": 390.00,\n  \"precioAnual\": 3900.00,\n  \"activo\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/planes/1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "planes", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC3 & UC4 - Registrar / Editar Fraternidad y Onboarding Presidente",
+      "item": [
+        {
+          "name": "Onboarding Fraternidad + Primer Presidente (Transacción + Notificación)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fraternidad\": {\n    \"nombre\": \"Fraternidad Morenada Central\",\n    \"slug\": \"morenada-central-lp\",\n    \"danzaId\": 1,\n    \"ciudadId\": 1,\n    \"asociacionId\": 1,\n    \"logoUrl\": \"https://ejemplo.bo/logos/morenada-central.png\"\n  },\n  \"planId\": 1,\n  \"fechaVencimiento\": \"2027-12-31T23:59:59.000Z\",\n  \"presidente\": {\n    \"ci\": \"6123456-LP\",\n    \"email\": \"presidente@morenadacentral.bo\",\n    \"name\": \"Carlos Mamani Quispe\",\n    \"password\": \"Presidente2026*\",\n    \"telefono\": \"+59171234567\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/fraternidades",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "fraternidades"]
+            }
+          }
+        },
+        {
+          "name": "Listar Fraternidades",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/fraternidades",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "fraternidades"]
+            }
+          }
+        },
+        {
+          "name": "Obtener Detalle de Fraternidad por ID (Roles, Suscripción, Membresías)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/fraternidades/{{fraternidad_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "fraternidades", "{{fraternidad_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Editar Fraternidad",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fraternidad Morenada Central Fundada en 1924\",\n  \"logoUrl\": \"https://ejemplo.bo/logos/morenada-central-nuevo.png\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/fraternidades/{{fraternidad_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "fraternidades", "{{fraternidad_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC6 - Registrar Pagos de Plataforma",
+      "item": [
+        {
+          "name": "Listar Historial de Pagos de Plataforma",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/pagos-plataforma",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "pagos-plataforma"]
+            }
+          }
+        },
+        {
+          "name": "Registrar Pago y Renovar / Activar Suscripción",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"suscripcionId\": 1,\n  \"monto\": 3500.00,\n  \"metodoPago\": \"QR Simple\",\n  \"comprobanteUrl\": \"https://ejemplo.bo/comprobantes/qr-001.jpg\",\n  \"nuevaFechaVencimiento\": \"2028-12-31T23:59:59.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/pagos-plataforma",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "pagos-plataforma"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC7 - Suspender / Reactivar Fraternidad",
+      "item": [
+        {
+          "name": "Suspender Fraternidad (Bloquea acceso HTTP 403 al tenant)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Suspendida\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/fraternidades/{{fraternidad_id}}/estado",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "fraternidades", "{{fraternidad_id}}", "estado"]
+            }
+          }
+        },
+        {
+          "name": "Reactivar Fraternidad (Estado Activa)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"Activa\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/fraternidades/{{fraternidad_id}}/estado",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "fraternidades", "{{fraternidad_id}}", "estado"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC8 - Consultar Logs de Auditoría",
+      "item": [
+        {
+          "name": "Listar Últimos Logs de Auditoría",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/admin/auditoria?limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "auditoria"],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "UC9 - Cron Job: Verificar Vencimiento de Suscripciones",
+      "item": [
+        {
+          "name": "Ejecutar Verificación de Vencimientos (Activa -> Gracia -> Suspendida)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"diasGracia\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/admin/suscripciones/verificar-vencimientos",
+              "host": ["{{base_url}}"],
+              "path": ["api", "admin", "suscripciones", "verificar-vencimientos"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

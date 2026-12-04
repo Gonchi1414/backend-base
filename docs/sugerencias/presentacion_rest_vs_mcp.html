@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentación: API REST vs. MCP y Arquitectura Híbrida (REST + MCP)</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-hover: #1a2438;
+      --bg-code: #090d16;
+      --border: #26324d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 15, 25, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-emerald), var(--accent-blue));
+      color: #0b0f19;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .slide-pills {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+    }
+
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: var(--border);
+      width: 100%;
+      position: fixed;
+      top: 57px;
+      left: 0;
+      z-index: 101;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-emerald));
+      width: 20%;
+      transition: width 0.3s ease;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1240px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 5.5rem;
+    }
+
+    .slide {
+      display: none;
+      animation: fadeIn 0.28s ease;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-header {
+      margin-bottom: 1.75rem;
+    }
+
+    .slide-step {
+      display: inline-block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-blue);
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .slide-title {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+
+    .slide-subtitle {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+      line-height: 1.5;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: #3b4f78;
+    }
+
+    .card.border-blue { border-top: 3px solid var(--accent-blue); }
+    .card.border-purple { border-top: 3px solid var(--accent-purple); }
+    .card.border-emerald { border-top: 3px solid var(--accent-emerald); }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card p, .card li {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .card ul {
+      padding-left: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: "Consolas", "Fira Code", monospace;
+    }
+
+    .tag-blue { background: rgba(56, 189, 248, 0.14); color: var(--accent-blue); }
+    .tag-emerald { background: rgba(52, 211, 153, 0.14); color: var(--accent-emerald); }
+    .tag-amber { background: rgba(251, 191, 36, 0.14); color: var(--accent-amber); }
+    .tag-purple { background: rgba(192, 132, 252, 0.14); color: var(--accent-purple); }
+    .tag-rose { background: rgba(251, 113, 133, 0.14); color: var(--accent-rose); }
+
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-family: "Consolas", "Fira Code", monospace;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin-top: 0.65rem;
+    }
+
+    code {
+      font-family: "Consolas", "Fira Code", monospace;
+      color: var(--accent-blue);
+    }
+
+    .hl-key { color: var(--accent-blue); }
+    .hl-str { color: var(--accent-emerald); }
+    .hl-num { color: var(--accent-amber); }
+    .hl-kw { color: var(--accent-purple); }
+    .hl-rose { color: var(--accent-rose); }
+    .hl-comment { color: #64748b; font-style: italic; }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.9rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: #0e1422;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Architecture Diagram Blocks */
+    .arch-diagram {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1rem;
+      align-items: center;
+      margin-top: 0.75rem;
+    }
+
+    @media (max-width: 900px) {
+      .arch-diagram {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .arch-box {
+      background: #0e1422;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+
+    .flow-node {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 0.9rem 1.15rem;
+      margin-top: 0.65rem;
+    }
+
+    .flow-node.purple { border-left-color: var(--accent-purple); }
+    .flow-node.emerald { border-left-color: var(--accent-emerald); }
+    .flow-node.amber { border-left-color: var(--accent-amber); }
+
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+
+    .nav-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.55rem 1.15rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+    }
+
+    .nav-btn.primary {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+      color: #0b0f19;
+      border: none;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .slide-counter {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">REST vs. MCP &bull; REST + MCP</span>
+      <span>Sugerencia de Evolución Arquitectónica — Fraternidades Bolivia</span>
+    </div>
+    <div class="slide-pills" id="slidePills"></div>
+  </header>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <main>
+    <!-- SLIDE 1: ¿Qué es REST y para qué funciona? (Con Ejemplos) -->
+    <section class="slide active" data-title="1. ¿Qué es REST? (Ejemplos)">
+      <div class="slide-header">
+        <span class="slide-step">Parte 01 &bull; Arquitectura Actual Implementada</span>
+        <h1 class="slide-title">1. API REST: ¿Para qué funciona y cuáles son sus ventajas?</h1>
+        <p class="slide-subtitle">
+          <strong>REST (Representational State Transfer)</strong> es el estándar universal para que <strong>aplicaciones con interfaz gráfica</strong> (Páginas Web, Apps Móviles Android/iOS, Lectores QR y Postman) se comuniquen con tu servidor mediante rutas HTTP fijas y predecibles.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-blue">
+          <div class="card-title">🌐 ¿Para qué sirve REST en nuestro sistema?</div>
+          <ul>
+            <li>
+              <strong>Alimentar pantallas, tablas y formularios:</strong> El Panel Web del Super Admin o de la Directiva necesita pedir exactamente la lista de fraternidades o enviar un formulario de registro.
+            </li>
+            <li>
+              <strong>Operaciones masivas en tiempo real (Baja latencia):</strong> En el día de la Entrada del Gran Poder o Carnaval de Oruro, el Guía escanea 500 carnets QR desde su celular. REST responde en <strong>15 a 40 milisegundos</strong>.
+            </li>
+            <li>
+              <strong>Contratos estrictos y seguridad JWT:</strong> Cada ruta tiene un verbo HTTP (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>), un middleware (<code>verifyToken</code>, <code>requireSuperAdmin</code>) y un código de estado exacto (<code>200</code>, <code>201</code>, <code>401</code>, <code>403</code>).
+            </li>
+          </ul>
+          <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="tag tag-blue">Consumidor: Apps Web / Móvil</span>
+            <span class="tag tag-emerald">Velocidad: Milisegundos</span>
+            <span class="tag tag-amber">100% Determinista</span>
+          </div>
+        </div>
+
+        <div class="card border-blue">
+          <div class="card-title">💻 Ejemplo Real en nuestro Proyecto (REST)</div>
+          <p>El cliente conoce la URL exacta y envía un JSON fijo a Express:</p>
+          <pre><span class="hl-comment">// 1. Petición HTTP del Cliente (Frontend / App Móvil / Postman)</span>
+<span class="hl-kw">POST</span> /api/admin/suscripciones/verificar-vencimientos
+<span class="hl-key">Authorization:</span> <span class="hl-str">Bearer eyJhbGciOiJIUzI1Ni...</span>
+<span class="hl-key">Content-Type:</span> <span class="hl-str">application/json</span>
+
+{ <span class="hl-key">"diasGracia"</span>: <span class="hl-num">5</span> }
+
+<span class="hl-comment">// 2. Ruta y Controlador en src/modules/modulo1-admin/</span>
+router.post(
+  <span class="hl-str">"/suscripciones/verificar-vencimientos"</span>,
+  verifyToken,
+  requireSuperAdmin,
+  ejecutarVerificacionVencimientos
+);
+
+<span class="hl-comment">// 3. Respuesta HTTP 200 OK inmediata</span>
+{
+  <span class="hl-key">"evaluadas"</span>: <span class="hl-num">3</span>,
+  <span class="hl-key">"pasadasAGracia"</span>: [{ <span class="hl-key">"fraternidadId"</span>: <span class="hl-num">2</span>, <span class="hl-key">"nombre"</span>: <span class="hl-str">"Caporales San Simón"</span> }],
+  <span class="hl-key">"suspendidas"</span>: []
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: ¿Qué es MCP y para qué funciona? (Con Ejemplos) -->
+    <section class="slide" data-title="2. ¿Qué es MCP? (Ejemplos)">
+      <div class="slide-header">
+        <span class="slide-step">Parte 02 &bull; El Estándar para Inteligencia Artificial</span>
+        <h1 class="slide-title">2. MCP (Model Context Protocol): ¿Para qué funciona?</h1>
+        <p class="slide-subtitle">
+          <strong>MCP</strong> es un protocolo abierto que permite que <strong>Modelos y Agentes de Inteligencia Artificial</strong> (Claude, Gemini, Antigravity, Cursor o un Bot de IA en WhatsApp) descubran y ejecuten por sí mismos las funciones de tu backend de forma segura.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-purple">
+          <div class="card-title">🤖 ¿Para qué sirve MCP y cuál es su ventaja?</div>
+          <ul>
+            <li>
+              <strong>Autodescubrimiento de Herramientas (Tools):</strong> En REST, un programador debe codificar un botón para cada endpoint. En MCP, el servidor publica un catálogo de <strong>Tools</strong> con descripciones en lenguaje natural y esquemas <code>zod</code>; la IA lee el catálogo y decide sola qué herramienta usar.
+            </li>
+            <li>
+              <strong>Orquestación multi-paso con una sola frase:</strong> El Super Admin puede decirle al asistente: <em>"Crea la danza Tinku, registra la fraternidad Tinkus Tolkas en Oruro con el plan básico y dime su ID"</em>. El agente IA encadena 3 Tools de MCP automáticamente.
+            </li>
+            <li>
+              <strong>Consultas y operaciones conversacionales:</strong> Ideal para asistentes administrativos, bots de soporte para presidentes/tesoreros por WhatsApp y copilotos internos.
+            </li>
+          </ul>
+          <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="tag tag-purple">Consumidor: Agentes de IA / LLMs</span>
+            <span class="tag tag-blue">@modelcontextprotocol/sdk</span>
+            <span class="tag tag-emerald">Esquemas con Zod</span>
+          </div>
+        </div>
+
+        <div class="card border-purple">
+          <div class="card-title">💻 Ejemplo Real de Tool MCP en nuestro Proyecto</div>
+          <p>En vez de una URL para un botón, expones una <strong>Tool descriptiva</strong> con <code>@modelcontextprotocol/sdk</code> y <code>zod</code>:</p>
+          <pre><span class="hl-kw">import</span> { McpServer } <span class="hl-kw">from</span> <span class="hl-str">"@modelcontextprotocol/sdk/server/mcp.js"</span>;
+<span class="hl-kw">import</span> { z } <span class="hl-kw">from</span> <span class="hl-str">"zod"</span>;
+<span class="hl-kw">import</span> * <span class="hl-kw">as</span> adminService <span class="hl-kw">from</span> <span class="hl-str">"../modules/modulo1-admin/admin.service.js"</span>;
+
+<span class="hl-kw">const</span> mcp = <span class="hl-kw">new</span> McpServer({ name: <span class="hl-str">"fraternidades-mcp"</span>, version: <span class="hl-str">"1.0.0"</span> });
+
+<span class="hl-comment">// La IA lee el nombre, la descripción y el esquema Zod para saber cuándo llamarla</span>
+mcp.tool(
+  <span class="hl-str">"verificar_vencimientos_suscripciones"</span>,
+  <span class="hl-str">"Evalúa suscripciones vencidas en Neon y pasa las fraternidades a Gracia o Suspendida"</span>,
+  {
+    diasGracia: z.number().default(<span class="hl-num">5</span>).describe(<span class="hl-str">"Días de tolerancia antes de suspender"</span>)
+  },
+  <span class="hl-kw">async</span> ({ diasGracia }) =&gt; {
+    <span class="hl-kw">const</span> res = <span class="hl-kw">await</span> adminService.verificarVencimientoSuscripciones({ diasGracia });
+    <span class="hl-kw">return</span> {
+      content: [{ type: <span class="hl-str">"text"</span>, text: JSON.stringify(res, <span class="hl-kw">null</span>, <span class="hl-num">2</span>) }]
+    };
+  }
+);</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: El VS — API REST vs. Servidor MCP -->
+    <section class="slide" data-title="3. REST vs. MCP (Comparativa)">
+      <div class="slide-header">
+        <span class="slide-step">Parte 03 &bull; Comparativa Cara a Cara</span>
+        <h1 class="slide-title">3. API REST vs. Servidor MCP: ¿En qué se diferencian?</h1>
+        <p class="slide-subtitle">
+          No son tecnologías rivales que se reemplacen entre sí, sino protocolos diseñados para <strong>dos tipos de clientes distintos</strong>: interfaces gráficas deterministas (REST) vs. agentes inteligentes (MCP).
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Criterio</th>
+              <th>🌐 API REST (Express 5 + JWT)</th>
+              <th>🤖 Servidor MCP (Model Context Protocol)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>¿Quién es el cliente?</strong></td>
+              <td>Frontends Web (React/Vue), Apps Móviles, Lectores QR, Postman.</td>
+              <td>Agentes de IA (Claude, Gemini, Antigravity, Cursor, Bots con LLM).</td>
+            </tr>
+            <tr>
+              <td><strong>¿Cómo se invoca una acción?</strong></td>
+              <td>El código del Frontend llama a una ruta exacta: <code>POST /api/admin/planes</code>.</td>
+              <td>El usuario pide algo en lenguaje natural y la IA elige qué <code>mcp.tool(...)</code> ejecutar.</td>
+            </tr>
+            <tr>
+              <td><strong>Descubrimiento de funciones</strong></td>
+              <td>Manual (el programador lee la documentación o Postman y programa la llamada).</td>
+              <td>Automático (el cliente MCP consulta <code>tools/list</code> al conectarse y aprende qué puede hacer).</td>
+            </tr>
+            <tr>
+              <td><strong>Encadenamiento de tareas</strong></td>
+              <td>El Frontend o el usuario debe hacer 4 clics / 4 peticiones separadas.</td>
+              <td>El Agente IA razona y encadena 3 o 4 herramientas en una sola conversación.</td>
+            </tr>
+            <tr>
+              <td><strong>Velocidad y Costo</strong></td>
+              <td>Ultrarrápido (10-50 ms) y costo cero de inferencia IA.</td>
+              <td>Depende del razonamiento del LLM (1-4 segundos + tokens del modelo).</td>
+            </tr>
+            <tr>
+              <td><strong>Caso ideal en Fraternidades</strong></td>
+              <td>Escaneo masivo de QR en ensayos/entradas, login, formularios, paneles y tablas.</td>
+              <td>Copiloto del Super Admin, auditoría asistida, bot de consultas para directivas.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-top: 1.25rem;">
+        <div class="flow-node">
+          <strong>⚠️ ¿Qué pasa si SOLO tienes REST?</strong>
+          <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.3rem;">
+            Cada vez que el Super Admin o Presidente quiera cruzar datos nuevos o automatizar un flujo, tienes que programar una pantalla nueva con botones y filtros en el Frontend.
+          </p>
+        </div>
+        <div class="flow-node purple">
+          <strong>⚠️ ¿Qué pasa si SOLO tienes MCP?</strong>
+          <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.3rem;">
+            No podrías alimentar de forma rápida y barata una App Móvil tradicional ni escanear 800 carnets QR en una entrada folklórica sin pasar por un modelo de IA.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: REST + MCP Sumados (Arquitectura Híbrida) -->
+    <section class="slide" data-title="4. REST + MCP Sumados">
+      <div class="slide-header">
+        <span class="slide-step">Parte 04 &bull; Lo Mejor de Ambos Mundos</span>
+        <h1 class="slide-title">4. REST + MCP Sumados: La Arquitectura Híbrida Ganadora</h1>
+        <p class="slide-subtitle">
+          Como ya modularizamos el proyecto en <code>src/modules/</code> separando los <code>*.controller.js</code> de los <code>*.service.js</code>, <strong>REST y MCP comparten exactamente el mismo núcleo de negocio y la misma base de datos Neon en 3FN</strong>.
+        </p>
+      </div>
+
+      <div class="card border-emerald">
+        <div class="card-title">🏗️ Diagrama de Convivencia: Dos Puertas de Entrada, Un Solo Motor (<code>*.service.js</code>)</div>
+        <div class="arch-diagram">
+          <div class="arch-box">
+            <span class="tag tag-blue">PUERTA 1: API REST (/api/*)</span>
+            <h4 style="margin: 0.5rem 0 0.3rem;">Para Apps Web, Móvil, QR y Postman</h4>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">
+              Entra por <code>*.routes.js</code> &rarr; valida JWT en <code>auth.middleware.js</code> &rarr; pasa por <code>*.controller.js</code>.
+            </p>
+          </div>
+
+          <div style="text-align: center; font-weight: 800; color: var(--accent-emerald); font-size: 1.1rem;">
+            &rarr; AMBOS LLAMAN A &larr;
+          </div>
+
+          <div class="arch-box">
+            <span class="tag tag-purple">PUERTA 2: Servidor MCP (src/mcp/)</span>
+            <h4 style="margin: 0.5rem 0 0.3rem;">Para Agentes de IA y Asistentes</h4>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">
+              Entra por <code>McpServer</code> (Stdio o HTTP <code>/mcp</code> con JWT) &rarr; valida parámetros con <code>zod</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="flow-node emerald" style="text-align: center; margin-top: 1rem;">
+          <strong>NÚCLEO COMPARTIDO: <code>auth.service.js</code> &bull; <code>admin.service.js</code> &bull; <code>user.service.js</code></strong>
+          <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.25rem;">
+            Transacciones atómicas (<code>prisma.$transaction</code>) &rarr; <code>src/lib/prisma.js</code> &rarr; <strong>Neon PostgreSQL (Normalizado en 3FN)</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 1.25rem;">
+        <div class="card">
+          <div class="card-title">✨ Ventaja 1: Cero Código Duplicado</div>
+          <p>
+            La transacción de <strong>Onboarding de Fraternidad</strong> (que crea la fraternidad, la suscripción, los 4 roles, el usuario presidente, la membresía y el log de auditoría en <code>admin.service.js</code>) se escribe <strong>una sola vez</strong>. Tanto el endpoint REST <code>POST /api/admin/fraternidades</code> como la Tool MCP <code>onboard_fraternidad</code> ejecutan la misma función.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🔐 Ventaja 2: Misma Seguridad JWT y Auditoría</div>
+          <p>
+            Si expones tu servidor MCP por HTTP (<code>StreamableHTTPServerTransport</code> en <code>/mcp</code> dentro de Express), puedes protegerlo con el mismo middleware <code>verifyToken</code> y <code>requireSuperAdmin</code> que ya construimos, dejando trazabilidad en <code>AuditoriaLog</code> de todo lo que haga la IA.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: Casos Reales y Cómo Añadirlo al Proyecto -->
+    <section class="slide" data-title="5. Casos Reales e Implementación">
+      <div class="slide-header">
+        <span class="slide-step">Parte 05 &bull; Aplicación Práctica en Bolivia</span>
+        <h1 class="slide-title">5. ¿Cómo trabajan juntos REST + MCP en un caso real?</h1>
+        <p class="slide-subtitle">
+          Veamos cómo tu plataforma aprovecha simultáneamente REST y MCP en la operación real de las fraternidades folklóricas y qué archivos se añaden para activarlo.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card border-blue">
+          <span class="tag tag-blue">Escenario 1: Vía REST</span>
+          <h3 style="margin: 0.55rem 0 0.35rem; font-size: 1rem;">Ensayo y Entrada Folklórica</h3>
+          <p>
+            Los 600 fraternos muestran su carnet digital en la App Móvil y los Guías de Bloque escanean los QR. La App consume <strong>REST</strong> porque requiere velocidad instantánea, sincronización de cola offline y cero costo de tokens de IA.
+          </p>
+        </div>
+
+        <div class="card border-purple">
+          <span class="tag tag-purple">Escenario 2: Vía MCP</span>
+          <h3 style="margin: 0.55rem 0 0.35rem; font-size: 1rem;">Copiloto del Super Admin / Directiva</h3>
+          <p>
+            El Super Admin abre su asistente conectado por <strong>MCP</strong> y escribe: <em>"Revisa qué fraternidades de La Paz tienen suscripción vencida, aplica la verificación con 5 días de gracia y muéstrame las últimas 10 acciones de auditoría"</em>.
+          </p>
+        </div>
+
+        <div class="card border-emerald">
+          <span class="tag tag-emerald">Escenario 3: REST + MCP</span>
+          <h3 style="margin: 0.55rem 0 0.35rem; font-size: 1rem;">Onboarding + Panel Web en Vivo</h3>
+          <p>
+            El Super Admin da de alta una fraternidad por voz/chat usando una Tool <strong>MCP</strong> (`onboard_fraternidad`), e inmediatamente el Presidente recién creado inicia sesión desde su navegador web vía <strong>REST</strong> (`POST /api/auth/login`).
+          </p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 1.25rem;">
+        <div class="card-title">🛠️ ¿Cómo se añade MCP a nuestra estructura actual en 3 pasos?</div>
+        <div class="grid-2" style="margin-top: 0.5rem;">
+          <div>
+            <p><strong>1. Instalar el SDK oficial de MCP y Zod:</strong></p>
+            <pre>npm install @modelcontextprotocol/sdk zod</pre>
+            <p style="margin-top: 0.7rem;"><strong>2. Agregar solo una carpeta <code>src/mcp/</code> junto a <code>src/modules/</code>:</strong></p>
+            <pre><span class="hl-key">src/</span>
+├── lib/                  <span class="hl-comment"># prisma.js, jwt.js</span>
+├── middlewares/          <span class="hl-comment"># auth.middleware.js</span>
+├── modules/              <span class="hl-comment"># auth, modulo1-admin, modulo2-usuarios (REST)</span>
+├── <span class="hl-str">mcp/</span>                  <span class="hl-comment"># Nuevo módulo MCP conectado a *.service.js</span>
+│   └── mcp.server.js     <span class="hl-comment"># Registra Tools de Módulo 1 y Módulo 2</span>
+└── index.js</pre>
+          </div>
+          <div>
+            <p><strong>3. Conectar cada Tool a tus servicios existentes:</strong></p>
+            <pre><span class="hl-comment">// src/mcp/mcp.server.js</span>
+<span class="hl-kw">import</span> * <span class="hl-kw">as</span> adminService <span class="hl-kw">from</span> <span class="hl-str">"../modules/modulo1-admin/admin.service.js"</span>;
+<span class="hl-kw">import</span> * <span class="hl-kw">as</span> userService <span class="hl-kw">from</span> <span class="hl-str">"../modules/modulo2-usuarios/user.service.js"</span>;
+
+<span class="hl-comment">// Reutiliza el 100% de tu lógica en 3FN sin tocar tus rutas REST:</span>
+<span class="hl-comment">// - Tool: listar_catalogos       -> adminService.getCatalogos()</span>
+<span class="hl-comment">// - Tool: listar_fraternidades   -> adminService.getFraternidades()</span>
+<span class="hl-comment">// - Tool: onboard_fraternidad    -> adminService.onboardFraternidad(...)</span>
+<span class="hl-comment">// - Tool: verificar_vencimientos -> adminService.verificarVencimientoSuscripciones(...)</span>
+<span class="hl-comment">// - Tool: consultar_auditoria    -> adminService.getAuditoriaLogs(...)</span>
+<span class="hl-comment">// - Tool: listar_usuarios        -> userService.getAllUsers()</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">&larr; Anterior</button>
+    <span class="slide-counter" id="slideCounter">Diapositiva 1 de 5</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="changeSlide(1)">Siguiente &rarr;</button>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const pillsContainer = document.getElementById("slidePills");
+    const progressFill = document.getElementById("progressFill");
+    const slideCounter = document.getElementById("slideCounter");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    let currentIndex = 0;
+
+    slides.forEach((slide, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "pill-btn" + (idx === 0 ? " active" : "");
+      btn.textContent = slide.dataset.title;
+      btn.onclick = () => goToSlide(idx);
+      pillsContainer.appendChild(btn);
+    });
+
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      slides[currentIndex].classList.remove("active");
+      pillsContainer.children[currentIndex].classList.remove("active");
+
+      currentIndex = index;
+
+      slides[currentIndex].classList.add("active");
+      pillsContainer.children[currentIndex].classList.add("active");
+
+      const pct = ((currentIndex + 1) / slides.length) * 100;
+      progressFill.style.width = pct + "%";
+      slideCounter.textContent = `Diapositiva ${currentIndex + 1} de ${slides.length}`;
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === slides.length - 1;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function changeSlide(delta) {
+      goToSlide(currentIndex + delta);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") changeSlide(1);
+      if (e.key === "ArrowLeft") changeSlide(-1);
+    });
+
+    goToSlide(0);
+  </script>
+</body>
+</html>

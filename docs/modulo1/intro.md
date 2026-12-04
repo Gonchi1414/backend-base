@@ -1,42 +1,56 @@
-Para documentar y diseñar correctamente el **Módulo 1 (Administración Global / Super Admin)**, no necesitas llenar el proyecto de diagramas redundantes; con **4 diagramas clave** cubres tanto la lógica de negocio como la estructura técnica:
+# Introducción al Módulo 1 (Super Admin) y Autenticación JWT (3FN)
 
-### 1. Diagrama de Casos de Uso
+Para documentar y diseñar correctamente el **Módulo 1 (Administración Global / Super Admin)** junto con la **Autenticación JWT Multi-Tenant**, el módulo se estructura en **5 diagramas clave** alineados con una base de datos normalizada en **Tercera Forma Normal (3FN)**:
 
-Define el alcance exacto de lo que puede hacer el **Super Admin** (y procesos automáticos del sistema, como el vencimiento de planes).
+### 1. Diagrama de Casos de Uso (Auth JWT + UC1 a UC9)
 
-* **Qué debe incluir:** Gestión de otros Super Admins, alta/edición de fraternidades, asignación del primer Presidente (dueño del tenant), gestión de planes/suscripciones, suspensión manual de cuentas y consulta de logs de auditoría.
+Define el alcance exacto de la autenticación con **JWT** y las operaciones del **Super Admin** y del sistema (*Cron Jobs*):
 
-### 2. Diagrama Entidad-Relación (DER) específico del Módulo 1
+* **Autenticación JWT (`/api/auth`):** Bootstrap del primer Super Admin, inicio de sesión con emisión de JWT (incluyendo membresías y roles por fraternidad) y consulta de perfil autenticado (`/api/auth/me`).
+* **Administración Global (`/api/admin`):**
+  * `UC1`: Gestión de Super Admins (alta, baja y auditoría).
+  * `UC2`: Gestión de catálogos base normalizados en 3FN (`DANZA`, `CIUDAD`, `ASOCIACION`).
+  * `UC3` y `UC4`: Registro/edición de fraternidades y onboarding atómico del primer Presidente con sembrado de roles base.
+  * `UC5`: Gestión de planes y precios.
+  * `UC6`: Registro de pagos de suscripción a la plataforma.
+  * `UC7`: Suspensión y reactivación de fraternidades.
+  * `UC8`: Consulta de logs de auditoría.
+  * `UC9`: Verificación automática de vencimiento de suscripciones (`Activa` $\rightarrow$ `Gracia` $\rightarrow$ `Suspendida`).
 
-Expande el DER general enfocándose solo en las tablas globales y de configuración que no dependen de un fraterno:
+### 2. Diagrama Entidad-Relación (DER en 3FN) específico de Auth + Módulo 1
 
-* **Tablas clave:** `SUPER_ADMIN` (o `USUARIO`), `FRATERNIDAD`, `PLAN`, `SUSCRIPCION`, `HISTORIAL_PAGOS_PLATAFORMA`, `AUDITORIA_LOG` y catálogos base (`DANZA`, `ASOCIACION`, `CIUDAD`).
+Expande el DER general cumpliendo estrictamente la **Tercera Forma Normal (3FN)**:
 
-### 3. Diagrama de Secuencia (Flujo de Onboarding)
+* **Tablas globales y de catálogos (3FN):** `USUARIO` (con `es_super_admin` y `password_hash` en bcrypt), `DANZA`, `CIUDAD`, `ASOCIACION` (vinculada a `CIUDAD`), `FRATERNIDAD` (vinculada por FKs a los catálogos), `PLAN`, `SUSCRIPCION`, `PAGO_PLATAFORMA` y `AUDITORIA_LOG`.
+* **Tablas de conexión Multi-Tenant / RBAC (3FN):** `ROL` (por fraternidad) y `MEMBRESIA` (tabla intermedia $N:M$ entre `USUARIO`, `FRATERNIDAD` y `ROL`), indispensables para el onboarding del primer Presidente y para construir el token JWT con sus roles activos.
 
-Es el diagrama más importante a nivel de desarrollo para este módulo, porque muestra la cadena de acciones al dar de alta una nueva fraternidad:
+### 3. Diagrama de Secuencia (Autenticación JWT + Flujo de Onboarding)
 
-1. El Super Admin registra los datos de la fraternidad y elige un plan.
-2. El Backend crea el registro del *tenant* y siembra automáticamente los **roles por defecto** (Presidente, Tesorero, Guía, Fraterno).
-3. El sistema crea o vincula al usuario que será el primer **Presidente**.
-4. Se dispara un correo o mensaje de WhatsApp con el enlace de activación de cuenta.
+Muestra el flujo completo en dos fases:
+
+1. **Fase 1 (Login JWT):** El Super Admin se autentica en `POST /api/auth/login`, se valida su hash `bcrypt` y recibe un token JWT firmado (`Authorization: Bearer <token>`).
+2. **Fase 2 (Transacción Atómica de Onboarding):**
+   * Los middlewares `verifyToken` y `requireSuperAdmin` validan el JWT y los permisos en BD.
+   * Dentro de `prisma.$transaction`, el backend crea la `FRATERNIDAD`, crea su `SUSCRIPCION`, siembra los 4 `ROL` base del tenant (`Presidente`, `Tesorero`, `Guia`, `Fraterno`), crea/vincula el `USUARIO` del Presidente, registra su `MEMBRESIA` y guarda la bitácora en `AUDITORIA_LOG`.
+   * Finalmente, encola de forma asíncrona la invitación por Email/WhatsApp con el enlace de activación.
 
 ### 4. Diagrama de Estados (Ciclo de Vida de la Suscripción)
 
-Indispensable para programar los *middlewares* o guardias de acceso que bloquean a una fraternidad si deja de pagar o se da de baja.
+Gobierna tanto el verificador de vencimientos (`UC9`) como el middleware `requireTenantAccess` que bloquea con `HTTP 403 Forbidden` a una fraternidad suspendida:
 
 ```mermaid
 stateDiagram-v2
     [*] --> Pendiente : Super Admin registra fraternidad
-    Pendiente --> Activa : Activación / Primer pago confirmado
-    Activa --> PeriodoGracia : Vence fecha de suscripción
-    PeriodoGracia --> Activa : Pago renovado
-    PeriodoGracia --> Suspendida : Fin de días de gracia (bloqueo de acceso)
-    Activa --> Suspendida : Suspensión manual por Super Admin
-    Suspendida --> Activa : Regularización de pago / Reactivación
-    Suspendida --> BajaDefinitiva : Cierre de cuenta / Inactividad prolongada
-    BajaDefinitiva --> [*]
-
+    Pendiente --> Activa : Onboarding / Primer pago confirmado (UC4 / UC6)
+    Activa --> Gracia : Vence fecha_vencimiento (Cron Job UC9)
+    Gracia --> Activa : Pago renovado (UC6)
+    Gracia --> Suspendida : Fin de días de gracia (Cron Job UC9 - bloqueo HTTP 403)
+    Activa --> Suspendida : Suspensión manual por Super Admin (UC7)
+    Suspendida --> Activa : Regularización de pago / Reactivación (UC6 / UC7)
+    Suspendida --> Baja : Cierre de cuenta / Inactividad prolongada (UC7)
+    Baja --> [*]
 ```
 
----
+### 5. Diagrama de Componentes (Arquitectura Modular + Guardias JWT)
+
+Representa cómo interactúan las colecciones de Postman y clientes con la cadena de 4 middlewares JWT (`verifyToken`, `requireSuperAdmin`, `requireTenantAccess`, `requireRole`), los módulos en `src/modules/` y las tablas en 3FN en PostgreSQL (Neon).
