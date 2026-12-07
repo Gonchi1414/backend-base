@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentación Completa: Servidor MCP en Express + Prisma + Neon, Postman, Render y Frontend</title>
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-hover: #1a2438;
+      --bg-code: #090d16;
+      --border: #26324d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --accent-rose: #fb7185;
+      --accent-purple: #c084fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header + Progress bar integrated cleanly */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1.5rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      color: #0b0f19;
+      font-weight: 800;
+      font-size: 0.74rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .header-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.08rem 0.35rem;
+      font-family: "Consolas", monospace;
+      font-size: 0.72rem;
+      color: var(--text-main);
+    }
+
+    .slide-pills {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+    }
+
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent-blue);
+      border-color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .pill-btn.sec-postman.active {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--accent-amber);
+      border-color: var(--accent-amber);
+    }
+
+    .pill-btn.sec-render.active {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+    }
+
+    .pill-btn.sec-frontend.active {
+      background: rgba(192, 132, 252, 0.16);
+      color: var(--accent-purple);
+      border-color: var(--accent-purple);
+    }
+
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      background: var(--border);
+      width: 100%;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-amber), var(--accent-emerald), var(--accent-purple));
+      width: 8.33%;
+      transition: width 0.3s ease;
+    }
+
+    main {
+      flex: 1;
+      max-width: 1260px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.85rem 1.5rem 5.75rem;
+    }
+
+    .slide {
+      display: none;
+      animation: fadeIn 0.26s ease;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .slide-step {
+      display: inline-block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-blue);
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .slide-step.amber { color: var(--accent-amber); }
+    .slide-step.emerald { color: var(--accent-emerald); }
+    .slide-step.purple { color: var(--accent-purple); }
+
+    .slide-title {
+      font-size: 1.95rem;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+
+    .slide-subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      line-height: 1.55;
+      max-width: 980px;
+    }
+
+    /* Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.2rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.2rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.3rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: #3b4f78;
+    }
+
+    .card.border-blue { border-top: 3px solid var(--accent-blue); }
+    .card.border-indigo { border-top: 3px solid var(--accent-indigo); }
+    .card.border-emerald { border-top: 3px solid var(--accent-emerald); }
+    .card.border-amber { border-top: 3px solid var(--accent-amber); }
+    .card.border-purple { border-top: 3px solid var(--accent-purple); }
+    .card.border-rose { border-top: 3px solid var(--accent-rose); }
+
+    .card-title {
+      font-size: 1.03rem;
+      font-weight: 700;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .card p, .card li {
+      color: var(--text-muted);
+      font-size: 0.91rem;
+      line-height: 1.58;
+    }
+
+    .card ul, .card ol {
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .card strong {
+      color: var(--text-main);
+    }
+
+    /* Callouts */
+    .callout {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-left: 4px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 0.95rem 1.15rem;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-top: 1rem;
+    }
+
+    .callout.amber {
+      background: rgba(251, 191, 36, 0.08);
+      border-color: rgba(251, 191, 36, 0.35);
+      border-left-color: var(--accent-amber);
+    }
+
+    .callout.emerald {
+      background: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.35);
+      border-left-color: var(--accent-emerald);
+    }
+
+    .callout.rose {
+      background: rgba(251, 113, 133, 0.08);
+      border-color: rgba(251, 113, 133, 0.4);
+      border-left-color: var(--accent-rose);
+    }
+
+    .callout.purple {
+      background: rgba(192, 132, 252, 0.08);
+      border-color: rgba(192, 132, 252, 0.35);
+      border-left-color: var(--accent-purple);
+    }
+
+    .callout strong {
+      color: var(--text-main);
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-block;
+      padding: 0.16rem 0.52rem;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-family: "Consolas", "Fira Code", monospace;
+    }
+
+    .tag-blue { background: rgba(56, 189, 248, 0.14); color: var(--accent-blue); }
+    .tag-emerald { background: rgba(52, 211, 153, 0.14); color: var(--accent-emerald); }
+    .tag-amber { background: rgba(251, 191, 36, 0.14); color: var(--accent-amber); }
+    .tag-purple { background: rgba(192, 132, 252, 0.14); color: var(--accent-purple); }
+    .tag-rose { background: rgba(251, 113, 133, 0.14); color: var(--accent-rose); }
+    .tag-indigo { background: rgba(129, 140, 248, 0.15); color: var(--accent-indigo); }
+
+    /* Code blocks */
+    .code-wrap {
+      position: relative;
+      margin-top: 0.6rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: rgba(19, 26, 42, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      padding: 0.22rem 0.52rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      color: var(--text-main);
+      border-color: var(--accent-blue);
+    }
+
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem 1rem;
+      overflow-x: auto;
+      font-family: "Consolas", "Fira Code", monospace;
+      font-size: 0.81rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    code {
+      font-family: "Consolas", "Fira Code", monospace;
+      color: var(--accent-blue);
+      font-size: 0.86em;
+    }
+
+    pre code {
+      color: inherit;
+      font-size: inherit;
+    }
+
+    .hl-key { color: var(--accent-blue); }
+    .hl-str { color: var(--accent-emerald); }
+    .hl-num { color: var(--accent-amber); }
+    .hl-kw { color: var(--accent-purple); }
+    .hl-rose { color: var(--accent-rose); }
+    .hl-comment { color: #64748b; font-style: italic; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 0.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 0.75rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #0e1422;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    /* Flow / Diagram components */
+    .pipeline {
+      display: flex;
+      align-items: stretch;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+
+    .pipe-step {
+      flex: 1 1 165px;
+      background: #0e1422;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .pipe-step.purple { border-top-color: var(--accent-purple); }
+    .pipe-step.emerald { border-top-color: var(--accent-emerald); }
+    .pipe-step.amber { border-top-color: var(--accent-amber); }
+    .pipe-step.indigo { border-top-color: var(--accent-indigo); }
+    .pipe-step.rose { border-top-color: var(--accent-rose); }
+
+    .pipe-num {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+    }
+
+    .pipe-step.purple .pipe-num { color: var(--accent-purple); }
+    .pipe-step.emerald .pipe-num { color: var(--accent-emerald); }
+    .pipe-step.amber .pipe-num { color: var(--accent-amber); }
+    .pipe-step.indigo .pipe-num { color: var(--accent-indigo); }
+    .pipe-step.rose .pipe-num { color: var(--accent-rose); }
+
+    .pipe-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .pipe-desc {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .pipe-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-blue);
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    .flow-node {
+      background: #0e1422;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 0.85rem 1.05rem;
+      margin-top: 0.65rem;
+    }
+
+    .flow-node.purple { border-left-color: var(--accent-purple); }
+    .flow-node.emerald { border-left-color: var(--accent-emerald); }
+    .flow-node.amber { border-left-color: var(--accent-amber); }
+    .flow-node.rose { border-left-color: var(--accent-rose); }
+
+    .flow-node h4 {
+      font-size: 0.92rem;
+      color: var(--text-main);
+      margin-bottom: 0.25rem;
+    }
+
+    .flow-node p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Metric badges */
+    .kpi-card {
+      background: #0e1422;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--accent-blue);
+      margin-bottom: 0.2rem;
+    }
+
+    .kpi-value.emerald { color: var(--accent-emerald); }
+    .kpi-value.amber { color: var(--accent-amber); }
+    .kpi-value.purple { color: var(--accent-purple); }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Footer Navigation */
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(11, 15, 25, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 0.7rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      z-index: 100;
+    }
+
+    .nav-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.52rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+    }
+
+    .nav-btn.primary {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+      color: #0b0f19;
+      border: none;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .slide-counter {
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .slide-title { font-size: 1.5rem; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .pipe-arrow { display: none; }
+      .header-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <span class="brand-badge">MCP + EXPRESS + PRISMA + NEON</span>
+        <span>Guía Visual Completa: Implementación, Postman, Render y Frontend</span>
+      </div>
+      <div class="header-hint">
+        Usa <span class="kbd">&larr;</span> <span class="kbd">&rarr;</span> para navegar &bull; 12 diapositivas
+      </div>
+    </div>
+    <div class="slide-pills" id="slidePills"></div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 1: PANORAMA GENERAL — QUÉ SE HIZO                            -->
+    <!-- ================================================================== -->
+    <section class="slide active" data-title="1. Resumen" data-section="impl">
+      <div class="slide-header">
+        <span class="slide-step">Bloque 1 &bull; Qué se implementó (1/5)</span>
+        <h1 class="slide-title">1. ¿Qué implementamos en este proyecto?</h1>
+        <p class="slide-subtitle">
+          Integración de un servidor <strong>MCP (Model Context Protocol)</strong> oficial dentro de tu backend
+          <strong>Express 5 + Prisma 7 + PostgreSQL (Neon)</strong>, conviviendo en paralelo con todas tus rutas REST
+          existentes sin romper ni modificar ningún endpoint previo.
+        </p>
+      </div>
+
+      <div class="grid-4" style="margin-bottom: 1.2rem;">
+        <div class="kpi-card">
+          <div class="kpi-value">10 Tools</div>
+          <div class="kpi-label">7 de Admin + 3 de Usuarios reutilizando servicios</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value emerald">Stateless</div>
+          <div class="kpi-label">Streamable HTTP ideal para contenedores en Render</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value amber">x-api-key</div>
+          <div class="kpi-label">Autenticación segura con comparación timingSafeEqual</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-value purple">0 cambios REST</div>
+          <div class="kpi-label">/api/auth, /api/admin, /api/users y /api/health intactos</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-blue">
+          <div class="card-title">📁 Mapa de archivos creados y modificados</div>
+          <div class="code-wrap">
+            <pre><span class="hl-key">clase_2/</span>
+├── <span class="hl-num">package.json</span>                 <span class="hl-comment"># + @modelcontextprotocol/sdk y zod</span>
+├── <span class="hl-num">.env.example</span>                 <span class="hl-comment"># + MCP_API_KEY=</span>
+├── src/
+│   ├── <span class="hl-num">index.js</span>                 <span class="hl-comment"># CORS para headers MCP + app.use("/mcp")</span>
+│   └── modules/
+│       ├── auth/                <span class="hl-comment"># Intacto (REST + JWT)</span>
+│       ├── modulo1-admin/       <span class="hl-comment"># Intacto (admin.service.js reutilizado)</span>
+│       ├── modulo2-usuarios/    <span class="hl-comment"># Intacto (user.service.js reutilizado)</span>
+│       └── <span class="hl-str">mcp/</span>                 <span class="hl-comment"># NUEVO MÓDULO</span>
+│           ├── <span class="hl-str">mcp.server.js</span>    <span class="hl-comment"># createMcpServer() + 10 tools + Zod</span>
+│           └── <span class="hl-str">mcp.routes.js</span>    <span class="hl-comment"># StreamableHTTP stateless + x-api-key</span>
+├── postman/
+│   ├── <span class="hl-num">fraternidades_local...</span>   <span class="hl-comment"># + mcp_api_key y user_id</span>
+│   └── <span class="hl-str">03_mcp.postman_col...</span>    <span class="hl-comment"># NUEVA colección de pruebas MCP</span>
+└── docs/
+    └── <span class="hl-str">MCP/</span>
+        ├── <span class="hl-str">mcp_guia.md</span>          <span class="hl-comment"># Guía de referencia rápida</span>
+        └── <span class="hl-str">presentacion_mcp.html</span><span class="hl-comment"># Esta presentación</span></pre>
+          </div>
+        </div>
+
+        <div class="card border-emerald">
+          <div class="card-title">📦 Dependencias oficiales instaladas</div>
+          <ul>
+            <li>
+              <span class="tag tag-blue">@modelcontextprotocol/sdk</span> (<code>^1.32.2</code>):
+              SDK oficial de Anthropic / Model Context Protocol para Node.js ESM. Provee <code>McpServer</code> y el transporte moderno <code>StreamableHTTPServerTransport</code>.
+            </li>
+            <li>
+              <span class="tag tag-emerald">zod</span> (<code>^4.6.7</code>):
+              Librería de validación de esquemas. El SDK toma tus esquemas Zod y los convierte automáticamente a <strong>JSON Schema</strong> cuando un cliente IA consulta <code>tools/list</code>, además de validar cada parámetro antes de ejecutar la tool.
+            </li>
+          </ul>
+          <div class="callout emerald">
+            <strong>Respeto a las convenciones del proyecto:</strong> Se mantuvo el sistema de módulos <strong>ESM</strong> (<code>"type": "module"</code>, <code>import ... from "...js"</code>), la arquitectura por carpetas en <code>src/modules/</code> y la compatibilidad total con <strong>Express 5</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 2: ARQUITECTURA INTERNA — REUTILIZACIÓN DE SERVICIOS         -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="2. Arquitectura" data-section="impl">
+      <div class="slide-header">
+        <span class="slide-step">Bloque 1 &bull; Qué se implementó (2/5)</span>
+        <h1 class="slide-title">2. Arquitectura Híbrida: REST y MCP compartiendo servicios</h1>
+        <p class="slide-subtitle">
+          Una regla clave de diseño fue <strong>no duplicar consultas a Prisma</strong>. Tanto los controladores REST
+          como las herramientas MCP llaman exactamente a las mismas funciones de negocio en <code>*.service.js</code>.
+        </p>
+      </div>
+
+      <div class="card border-indigo" style="margin-bottom: 1.2rem;">
+        <div class="card-title">🔄 Flujo de capas dentro del mismo servidor Express</div>
+        <div class="pipeline">
+          <div class="pipe-step">
+            <span class="pipe-num">Entrada 1: REST</span>
+            <div class="pipe-title">Web / Móvil / Postman</div>
+            <div class="pipe-desc"><code>/api/auth</code>, <code>/api/admin</code>, <code>/api/users</code><br/>Protegido con <strong>JWT Bearer</strong>.</div>
+          </div>
+          <div class="pipe-arrow">&rarr;</div>
+          <div class="pipe-step amber">
+            <span class="pipe-num">Entrada 2: MCP</span>
+            <div class="pipe-title">Agentes IA / Inspector / Postman</div>
+            <div class="pipe-desc"><code>POST /mcp</code> (JSON-RPC 2.0 sobre Streamable HTTP)<br/>Protegido con <strong>x-api-key</strong>.</div>
+          </div>
+          <div class="pipe-arrow">&rarr;</div>
+          <div class="pipe-step emerald">
+            <span class="pipe-num">Capa Común (SSOT)</span>
+            <div class="pipe-title">Services de Negocio</div>
+            <div class="pipe-desc"><code>admin.service.js</code> y <code>user.service.js</code>.<br/>Mismas transacciones, bcrypt y <code>AuditoriaLog</code>.</div>
+          </div>
+          <div class="pipe-arrow">&rarr;</div>
+          <div class="pipe-step purple">
+            <span class="pipe-num">Persistencia</span>
+            <div class="pipe-title">Prisma 7 + Neon</div>
+            <div class="pipe-desc">Singleton <code>src/lib/prisma.js</code> con <code>@prisma/adapter-pg</code> hacia PostgreSQL.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-emerald">
+          <div class="card-title">✅ Por qué NO duplicar consultas a Prisma</div>
+          <ul>
+            <li><strong>Reglas de negocio garantizadas:</strong> Cuando <code>crear_usuario</code> se invoca por MCP, llama a <code>userService.createUser()</code>, por lo que la contraseña se encripta automáticamente con <code>bcrypt</code> y devuelve solo <code>publicUserSelect</code> (nunca el hash).</li>
+            <li><strong>Transacciones atómicas intactas:</strong> Cuando <code>cambiar_estado_fraternidad</code> corre por MCP, ejecuta <code>adminService.cambiarEstadoFraternidad()</code>, actualizando en una sola <code>$transaction</code> la fraternidad, la última suscripción y el log en <code>AuditoriaLog</code>.</li>
+            <li><strong>Mantenimiento único:</strong> Si mañana cambias un campo en Prisma, solo actualizas el servicio y REST + MCP se benefician al instante.</li>
+          </ul>
+        </div>
+
+        <div class="card border-blue">
+          <div class="card-title">🧩 Comparativa: Controlador REST vs Tool MCP</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Aspecto</th>
+                  <th>Controlador REST</th>
+                  <th>Tool MCP</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Archivo</strong></td>
+                  <td><code>admin.controller.js</code></td>
+                  <td><code>mcp.server.js</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Protocolo</strong></td>
+                  <td>HTTP GET/POST/PUT/PATCH</td>
+                  <td>JSON-RPC 2.0 en <code>POST /mcp</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Validación</strong></td>
+                  <td>Manual (<code>if (!id)</code>)</td>
+                  <td>Automática con <code>zod</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Servicio llamado</strong></td>
+                  <td><code>adminService.getFraternidades()</code></td>
+                  <td><code>adminService.getFraternidades()</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Formato de error</strong></td>
+                  <td>HTTP 400 / 404 / 409 / 500</td>
+                  <td><code>{ isError: true, content: [...] }</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 3: ANATOMÍA DE mcp.server.js                                 -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="3. mcp.server.js" data-section="impl">
+      <div class="slide-header">
+        <span class="slide-step">Bloque 1 &bull; Qué se implementó (3/5)</span>
+        <h1 class="slide-title">3. Anatomía de <code>src/modules/mcp/mcp.server.js</code></h1>
+        <p class="slide-subtitle">
+          Cómo registramos herramientas con la API moderna <code>server.registerTool()</code>, validamos entradas con
+          <code>zod</code> y blindamos cada tool para que ningún error de base de datos derrumbe Express.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-blue">
+          <div class="card-title">🛠️ Fábrica <code>createMcpServer()</code> y helpers</div>
+          <p>En lugar de exportar una instancia global única, exportamos una <strong>función fábrica</strong> para crear un servidor aislado por cada petición HTTP stateless:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre><span class="hl-kw">export function</span> <span class="hl-key">createMcpServer</span>() {
+  <span class="hl-kw">const</span> server = <span class="hl-kw">new</span> McpServer({
+    name: <span class="hl-str">"fraternidades-mcp-server"</span>,
+    version: <span class="hl-str">"1.0.0"</span>,
+  });
+
+  server.<span class="hl-key">registerTool</span>(
+    <span class="hl-str">"obtener_fraternidad"</span>,
+    {
+      title: <span class="hl-str">"Obtener detalle de fraternidad"</span>,
+      description: <span class="hl-str">"Obtiene detalle por ID..."</span>,
+      inputSchema: {
+        id: z.number().int().positive()
+             .describe(<span class="hl-str">"ID numérico de la fraternidad"</span>),
+      },
+      annotations: { readOnlyHint: <span class="hl-num">true</span> },
+    },
+    <span class="hl-kw">async</span> ({ id }) =&gt; {
+      <span class="hl-kw">try</span> {
+        <span class="hl-kw">const</span> data = <span class="hl-kw">await</span> adminService.getFraternidadById(id);
+        <span class="hl-kw">if</span> (!data) <span class="hl-kw">return</span> {
+          content: [{ type: <span class="hl-str">"text"</span>, text: <span class="hl-str">`Error: No existe ID ${id}`</span> }],
+          isError: <span class="hl-num">true</span>,
+        };
+        <span class="hl-kw">return</span> okResult(data);
+      } <span class="hl-kw">catch</span> (error) {
+        <span class="hl-kw">return</span> errorResult(error, <span class="hl-str">"No se pudo obtener la fraternidad"</span>);
+      }
+    }
+  );
+  <span class="hl-kw">return</span> server;
+}</pre>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card border-rose">
+            <div class="card-title">🛡️ Manejo resiliente de errores (<code>errorResult</code>)</div>
+            <p>En MCP, si una herramienta falla por datos inválidos, duplicados o desconexión, <strong>no debe lanzar una excepción no controlada</strong>. Devolvemos <code>isError: true</code> para que el modelo IA lea el error y pueda reaccionar o explicárselo al usuario:</p>
+            <div class="code-wrap">
+              <pre><span class="hl-kw">if</span> (error?.code === <span class="hl-str">"P2002"</span>)
+  detail = <span class="hl-str">"Ya existe un registro con ese valor único."</span>;
+<span class="hl-kw">else if</span> (error?.code === <span class="hl-str">"P2025"</span>)
+  detail = <span class="hl-str">"Registro no encontrado en la base de datos."</span>;
+<span class="hl-kw">else if</span> (error?.code === <span class="hl-str">"P2003"</span>)
+  detail = <span class="hl-str">"Referencia inválida (clave foránea inexistente)."</span>;
+
+<span class="hl-kw">return</span> {
+  content: [{ type: <span class="hl-str">"text"</span>, text: <span class="hl-str">`Error: ${prefix}${detail}`</span> }],
+  isError: <span class="hl-num">true</span>,
+};</pre>
+            </div>
+          </div>
+
+          <div class="card border-purple">
+            <div class="card-title">✨ Detalles inteligentes implementados</div>
+            <ul>
+              <li><strong><code>annotations: { readOnlyHint: true }</code>:</strong> Señaliza a clientes MCP (VS Code, Cursor, Claude) qué herramientas son solo lectura y seguras para auto-aprobar.</li>
+              <li><strong><code>.describe(...)</code> en cada campo Zod:</strong> Es fundamental porque los LLMs leen esas descripciones para saber qué formato enviar (por ej. <code>"Activa" | "Gracia" | "Suspendida" | "Baja"</code>).</li>
+              <li><strong>Auditoría automática en <code>cambiar_estado_fraternidad</code>:</strong> Si el cliente no envía <code>superAdminId</code>, se consulta <code>adminService.getSuperAdmins()</code> y se atribuye el cambio al primer Super Admin con <code>ipOrigen: "MCP_SERVER"</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 4: CATÁLOGO DE LAS 10 TOOLS                                  -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="4. Las 10 Tools" data-section="impl">
+      <div class="slide-header">
+        <span class="slide-step">Bloque 1 &bull; Qué se implementó (4/5)</span>
+        <h1 class="slide-title">4. Catálogo completo de las 10 Tools expuestas</h1>
+        <p class="slide-subtitle">
+          Cubren operaciones de lectura, filtrado, creación y gestión de ciclo de vida en los dos módulos de negocio existentes.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool MCP</th>
+              <th>Módulo / Servicio</th>
+              <th>Tipo</th>
+              <th>Parámetros (Zod)</th>
+              <th>Qué hace</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>listar_fraternidades</code></td>
+              <td><code>admin.service</code> &rarr; <code>getFraternidades</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><em>Ninguno</em></td>
+              <td>Lista todas las fraternidades con danza, ciudad, asociación y última suscripción.</td>
+            </tr>
+            <tr>
+              <td><code>obtener_fraternidad</code></td>
+              <td><code>admin.service</code> &rarr; <code>getFraternidadById</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><code>id</code> (int &gt; 0)</td>
+              <td>Detalle completo: roles, suscripciones, pagos de plataforma y membresías.</td>
+            </tr>
+            <tr>
+              <td><code>listar_catalogos</code></td>
+              <td><code>admin.service</code> &rarr; <code>getCatalogos</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><em>Ninguno</em></td>
+              <td>Retorna en paralelo las tablas maestras: <code>danzas</code>, <code>ciudades</code> y <code>asociaciones</code>.</td>
+            </tr>
+            <tr>
+              <td><code>listar_planes</code></td>
+              <td><code>admin.service</code> &rarr; <code>getPlanes</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><em>Ninguno</em></td>
+              <td>Lista todos los planes SaaS, límites de fraternos y precios mensuales/anuales.</td>
+            </tr>
+            <tr>
+              <td><code>crear_danza</code></td>
+              <td><code>admin.service</code> &rarr; <code>createDanza</code></td>
+              <td><span class="tag tag-emerald">Escritura</span></td>
+              <td><code>nombre</code> (string &ge; 2)</td>
+              <td>Registra una nueva danza folklórica en el catálogo base.</td>
+            </tr>
+            <tr>
+              <td><code>cambiar_estado_fraternidad</code></td>
+              <td><code>admin.service</code> &rarr; <code>cambiarEstadoFraternidad</code></td>
+              <td><span class="tag tag-amber">Gestión</span></td>
+              <td><code>fraternidadId</code>, <code>nuevoEstado</code> (enum), <code>superAdminId?</code></td>
+              <td>Cambia estado (<code>Activa</code>, <code>Gracia</code>, <code>Suspendida</code>, <code>Baja</code>), sincroniza suscripción y guarda auditoría.</td>
+            </tr>
+            <tr>
+              <td><code>consultar_auditoria</code></td>
+              <td><code>admin.service</code> &rarr; <code>getAuditoriaLogs</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><code>accion?</code>, <code>entidadAfectada?</code>, <code>limit?</code> (1-100, def. 20)</td>
+              <td>Devuelve los logs más recientes de <code>AuditoriaLog</code> con datos del actor.</td>
+            </tr>
+            <tr>
+              <td><code>listar_usuarios</code></td>
+              <td><code>user.service</code> &rarr; <code>getAllUsers</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><em>Ninguno</em></td>
+              <td>Lista usuarios registrados usando <code>publicUserSelect</code> (nunca devuelve contraseñas).</td>
+            </tr>
+            <tr>
+              <td><code>obtener_usuario</code></td>
+              <td><code>user.service</code> &rarr; <code>getUserById</code></td>
+              <td><span class="tag tag-blue">Lectura</span></td>
+              <td><code>id</code> (int &gt; 0)</td>
+              <td>Obtiene el perfil público de un usuario por ID numérico.</td>
+            </tr>
+            <tr>
+              <td><code>crear_usuario</code></td>
+              <td><code>user.service</code> &rarr; <code>createUser</code></td>
+              <td><span class="tag tag-emerald">Escritura</span></td>
+              <td><code>name</code>, <code>email</code>, <code>password</code> (&ge;6), <code>ci?</code>, <code>telefono?</code>, <code>esSuperAdmin?</code></td>
+              <td>Crea un usuario nuevo hasheando la contraseña con <code>bcryptjs</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 5: TRANSPORTE STATELESS, SEGURIDAD Y CORS                    -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="5. Transporte & Auth" data-section="impl">
+      <div class="slide-header">
+        <span class="slide-step">Bloque 1 &bull; Qué se implementó (5/5)</span>
+        <h1 class="slide-title">5. Transporte Stateless, Seguridad <code>x-api-key</code> y CORS</h1>
+        <p class="slide-subtitle">
+          Cómo funciona <code>src/modules/mcp/mcp.routes.js</code> y los ajustes puntuales realizados en <code>src/index.js</code>
+          para que cualquier cliente MCP (Inspector, Postman, VS Code, Cursor o un BFF) se conecte sin errores.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-emerald">
+          <div class="card-title">⚡ Modo Stateless por petición (<code>mcp.routes.js</code>)</div>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre>router.<span class="hl-key">post</span>(<span class="hl-str">"/"</span>, <span class="hl-kw">async</span> (req, res) =&gt; {
+  <span class="hl-kw">const</span> server = createMcpServer();
+  <span class="hl-kw">const</span> transport = <span class="hl-kw">new</span> StreamableHTTPServerTransport({
+    sessionIdGenerator: <span class="hl-num">undefined</span>, <span class="hl-comment">// Modo stateless</span>
+  });
+
+  res.<span class="hl-key">on</span>(<span class="hl-str">"close"</span>, () =&gt; {
+    Promise.resolve(transport.close()).catch(() =&gt; {});
+    Promise.resolve(server.close()).catch(() =&gt; {});
+  });
+
+  <span class="hl-kw">await</span> server.connect(transport);
+  <span class="hl-kw">await</span> transport.handleRequest(req, res, req.body);
+});</pre>
+          </div>
+          <ul style="margin-top: 0.75rem;">
+            <li><strong>Cero fugas de memoria:</strong> Al cerrar la respuesta HTTP (<code>res.on("close")</code>) se cierran limpiamente transporte y servidor.</li>
+            <li><strong><code>GET /mcp</code> y <code>DELETE /mcp</code>:</strong> Responden <code>405 Method Not Allowed</code> con header <code>Allow: POST</code> y error JSON-RPC <code>-32000</code>, cumpliendo la especificación stateless.</li>
+            <li><strong>Pre-parsing Express:</strong> Pasamos <code>req.body</code> (ya parseado por <code>express.json()</code>) directamente a <code>transport.handleRequest(...)</code>.</li>
+          </ul>
+        </div>
+
+        <div class="stack">
+          <div class="card border-amber">
+            <div class="card-title">🔐 Middleware <code>verifyMcpApiKey</code></div>
+            <ul>
+              <li>Si <code>process.env.MCP_API_KEY</code> <strong>está definido</strong>: valida el header <code>x-api-key</code> usando <code>crypto.timingSafeEqual()</code> (protección contra ataques de temporización). Si falla, responde <code>401 Unauthorized</code> en formato JSON-RPC.</li>
+              <li>Si <code>process.env.MCP_API_KEY</code> <strong>no está definido</strong> (desarrollo local rápido): imprime una advertencia clara en consola y deja pasar la petición para agilizar pruebas.</li>
+            </ul>
+          </div>
+
+          <div class="card border-blue">
+            <div class="card-title">🌐 Configuración CORS en <code>src/index.js</code></div>
+            <div class="code-wrap">
+              <pre>app.use(cors({
+  origin: <span class="hl-str">"*"</span>,
+  methods: [<span class="hl-str">"GET"</span>, <span class="hl-str">"POST"</span>, <span class="hl-str">"PUT"</span>, <span class="hl-str">"PATCH"</span>, <span class="hl-str">"DELETE"</span>, <span class="hl-str">"OPTIONS"</span>],
+  allowedHeaders: [
+    <span class="hl-str">"Content-Type"</span>,
+    <span class="hl-str">"Authorization"</span>,
+    <span class="hl-str">"x-api-key"</span>,
+    <span class="hl-str">"mcp-session-id"</span>,
+    <span class="hl-str">"mcp-protocol-version"</span>,
+  ],
+  exposedHeaders: [<span class="hl-str">"mcp-session-id"</span>],
+}));
+
+<span class="hl-comment">// Rutas REST intactas + nuevo montaje MCP:</span>
+app.use(<span class="hl-str">"/mcp"</span>, mcpRoutes);</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 6: POSTMAN — CONFIGURACIÓN INICIAL                           -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="6. Postman Setup" data-section="postman">
+      <div class="slide-header">
+        <span class="slide-step amber">Bloque 2 &bull; Cómo usarlo desde Postman (1/3)</span>
+        <h1 class="slide-title">6. Configurar Postman para probar el servidor MCP</h1>
+        <p class="slide-subtitle">
+          Preparamos una colección modular lista para importar junto a tus colecciones REST existentes,
+          sin guardar tu clave secreta dentro de archivos versionados en Git.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-amber">
+          <div class="card-title">📥 Paso a paso: Importar y configurar el entorno</div>
+          <ol>
+            <li><strong>Levanta tu backend en local:</strong> Ejecuta <code>npm run dev</code> (verás <code>Servidor corriendo en http://localhost:3000</code>). Asegúrate de tener <code>MCP_API_KEY=tu-clave</code> en tu archivo <code>.env</code>.</li>
+            <li><strong>Importa en Postman:</strong> Clic en <strong>Import</strong> y arrastra:
+              <ul>
+                <li><code>postman/03_mcp.postman_collection.json</code></li>
+                <li><code>postman/fraternidades_local.postman_environment.json</code></li>
+              </ul>
+            </li>
+            <li><strong>Selecciona el entorno activo:</strong> Arriba a la derecha elige <strong>"Fraternidades Bolivia - Local (JWT)"</strong>.</li>
+            <li><strong>Coloca tu clave secreta:</strong> Abre el entorno (ícono del ojo o pestaña Environments), ubica <code>mcp_api_key</code> (tipo <code>secret</code>), pega en <strong>Current value</strong> la misma clave de tu <code>.env</code> y guarda con <code>Ctrl + S</code>.</li>
+          </ol>
+        </div>
+
+        <div class="stack">
+          <div class="card border-blue">
+            <div class="card-title">📋 Headers obligatorios en Streamable HTTP</div>
+            <p>La colección ya los incluye automáticamente en cada request:</p>
+            <div class="table-wrap" style="margin-top: 0.6rem;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Header</th>
+                    <th>Valor</th>
+                    <th>¿Para qué sirve?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>Content-Type</code></td>
+                    <td><code>application/json</code></td>
+                    <td>Indica payload JSON-RPC 2.0.</td>
+                  </tr>
+                  <tr>
+                    <td><code>Accept</code></td>
+                    <td><code>application/json, text/event-stream</code></td>
+                    <td><strong>Obligatorio por el SDK MCP.</strong> Sin esto devuelve <code>406 Not Acceptable</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>x-api-key</code></td>
+                    <td><code>{{mcp_api_key}}</code></td>
+                    <td>Inyectado por la pestaña <strong>Auth</strong> a nivel de colección.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="callout amber">
+            <strong>¿Por qué <code>mcp_api_key</code> viene vacío en el archivo JSON?</strong><br/>
+            Porque <code>postman/fraternidades_local.postman_environment.json</code> se sube a GitHub. Mantener el valor vacío evita filtrar secretos en tu repositorio; en Postman pegas tu clave solo en tu máquina (<code>Current value</code>).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 7: POSTMAN — PROTOCOLO Y SEGURIDAD                           -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="7. Postman Flujo" data-section="postman">
+      <div class="slide-header">
+        <span class="slide-step amber">Bloque 2 &bull; Cómo usarlo desde Postman (2/3)</span>
+        <h1 class="slide-title">7. Pruebas de Protocolo y Seguridad en Postman</h1>
+        <p class="slide-subtitle">
+          La carpeta <code>0. Protocolo y Seguridad</code> valida que el handshake MCP, el descubrimiento de herramientas,
+          la autenticación y el modo stateless estén operando correctamente antes de tocar datos reales.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-emerald">
+          <div class="card-title">1️⃣ <code>1. Initialize (Handshake MCP)</code></div>
+          <p>Envía un request JSON-RPC 2.0 de inicialización:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre>{
+  <span class="hl-key">"jsonrpc"</span>: <span class="hl-str">"2.0"</span>,
+  <span class="hl-key">"id"</span>: <span class="hl-num">1</span>,
+  <span class="hl-key">"method"</span>: <span class="hl-str">"initialize"</span>,
+  <span class="hl-key">"params"</span>: {
+    <span class="hl-key">"protocolVersion"</span>: <span class="hl-str">"2025-03-26"</span>,
+    <span class="hl-key">"capabilities"</span>: {},
+    <span class="hl-key">"clientInfo"</span>: { <span class="hl-key">"name"</span>: <span class="hl-str">"postman-client"</span>, <span class="hl-key">"version"</span>: <span class="hl-str">"1.0.0"</span> }
+  }
+}</pre>
+          </div>
+          <div class="flow-node emerald">
+            <h4>¿Cómo leer la respuesta en Postman?</h4>
+            <p>Verás <code>200 OK</code>, <code>Test Results 2/2</code> y 3 eventos SSE: <code>Connected to .../mcp</code> &rarr; <code>message</code> (haz clic para expandir el JSON con <code>serverInfo: fraternidades-mcp-server</code>) &rarr; <code>Connection closed</code> (confirma cierre stateless limpio).</p>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="card border-blue">
+            <div class="card-title">2️⃣ <code>2. Listar Tools Disponibles (tools/list)</code></div>
+            <div class="code-wrap">
+              <pre>{ <span class="hl-key">"jsonrpc"</span>: <span class="hl-str">"2.0"</span>, <span class="hl-key">"id"</span>: <span class="hl-num">2</span>, <span class="hl-key">"method"</span>: <span class="hl-str">"tools/list"</span>, <span class="hl-key">"params"</span>: {} }</pre>
+            </div>
+            <p style="margin-top: 0.55rem;">Devuelve el arreglo <code>result.tools</code> con las 10 herramientas, sus títulos, descripciones y el <code>inputSchema</code> generado automáticamente desde <strong>Zod</strong>. Esto es exactamente lo que un LLM lee para saber qué funciones puede invocar.</p>
+          </div>
+
+          <div class="card border-rose">
+            <div class="card-title">3️⃣ y 4️⃣ Pruebas negativas obligatorias</div>
+            <ul>
+              <li><strong><code>3. Seguridad - Sin x-api-key</code>:</strong> Tiene <code>Auth: No Auth</code>. Debe devolver <strong><code>401 Unauthorized</code></strong> con código JSON-RPC <code>-32001</code>. Si devuelve 200, significa que <code>MCP_API_KEY</code> no se cargó en <code>.env</code>.</li>
+              <li><strong><code>4. Stateless - GET /mcp</code>:</strong> Envía <code>GET /mcp</code>. Debe devolver <strong><code>405 Method Not Allowed</code></strong> confirmando que no deja canales SSE colgados en memoria.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 8: POSTMAN — EJECUTANDO TOOLS Y CLIENTES VISUALES            -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="8. Postman Tools" data-section="postman">
+      <div class="slide-header">
+        <span class="slide-step amber">Bloque 2 &bull; Cómo usarlo desde Postman (3/3)</span>
+        <h1 class="slide-title">8. Ejecutando Tools reales en Postman + Inspector MCP</h1>
+        <p class="slide-subtitle">
+          Todas las invocaciones usan el mismo método JSON-RPC <code>tools/call</code>, cambiando únicamente <code>params.name</code> y <code>params.arguments</code>.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-blue">
+          <div class="card-title">📖 Ejemplo de lectura: <code>obtener_fraternidad</code></div>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre>{
+  <span class="hl-key">"jsonrpc"</span>: <span class="hl-str">"2.0"</span>,
+  <span class="hl-key">"id"</span>: <span class="hl-num">13</span>,
+  <span class="hl-key">"method"</span>: <span class="hl-str">"tools/call"</span>,
+  <span class="hl-key">"params"</span>: {
+    <span class="hl-key">"name"</span>: <span class="hl-str">"obtener_fraternidad"</span>,
+    <span class="hl-key">"arguments"</span>: {
+      <span class="hl-key">"id"</span>: <span class="hl-num">1</span>
+    }
+  }
+}</pre>
+          </div>
+          <p style="margin-top: 0.65rem;"><strong>Respuesta exitosa:</strong> <code>result.content[0].text</code> contiene el JSON con roles, suscripciones, pagos y membresías desde Neon.</p>
+          <p style="margin-top: 0.35rem;"><strong>Si el ID no existe (ej. 9999):</strong> Devuelve HTTP <code>200</code> con <code>"isError": true</code> y texto <code>"Error: No se encontró ninguna fraternidad con ID 9999."</code>.</p>
+        </div>
+
+        <div class="card border-emerald">
+          <div class="card-title">✍️ Ejemplo de gestión: <code>cambiar_estado_fraternidad</code></div>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre>{
+  <span class="hl-key">"jsonrpc"</span>: <span class="hl-str">"2.0"</span>,
+  <span class="hl-key">"id"</span>: <span class="hl-num">15</span>,
+  <span class="hl-key">"method"</span>: <span class="hl-str">"tools/call"</span>,
+  <span class="hl-key">"params"</span>: {
+    <span class="hl-key">"name"</span>: <span class="hl-str">"cambiar_estado_fraternidad"</span>,
+    <span class="hl-key">"arguments"</span>: {
+      <span class="hl-key">"fraternidadId"</span>: <span class="hl-num">1</span>,
+      <span class="hl-key">"nuevoEstado"</span>: <span class="hl-str">"Gracia"</span>
+    }
+  }
+}</pre>
+          </div>
+          <p style="margin-top: 0.65rem;"><strong>Prueba de validación Zod:</strong> Si envías <code>"nuevoEstado": "Inventado"</code>, el SDK rechaza el llamado automáticamente antes de tocar Neon indicando los valores permitidos del enum.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 1.15rem;">
+        <div class="card border-amber">
+          <div class="card-title">🚀 Opción extra 1: Cliente MCP nativo de Postman</div>
+          <p>En versiones recientes de Postman Desktop puedes hacer clic en <strong>New &rarr; MCP</strong>, elegir transporte <strong>HTTP</strong>, pegar <code>http://localhost:3000/mcp</code>, agregar el header <code>x-api-key</code> y Postman te generará un formulario visual automático para probar las 10 tools sin escribir JSON-RPC.</p>
+        </div>
+        <div class="card border-purple">
+          <div class="card-title">🔬 Opción extra 2: MCP Inspector oficial (Ideal para demo)</div>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre>npx @modelcontextprotocol/inspector</pre>
+          </div>
+          <p style="margin-top: 0.5rem;">Abre una UI web dedicada en tu navegador: elige <strong>Streamable HTTP</strong>, pega <code>http://localhost:3000/mcp</code>, agrega header <code>x-api-key</code> y pulsa <strong>Connect &rarr; Tools &rarr; List Tools</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 9: SIGUIENTE PASO — SUBIRLO A RENDER                         -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="9. Subir a Render" data-section="render">
+      <div class="slide-header">
+        <span class="slide-step emerald">Bloque 3 &bull; Despliegue a Producción</span>
+        <h1 class="slide-title">9. Siguiente paso: Subir tu servidor MCP a Render</h1>
+        <p class="slide-subtitle">
+          Como tu backend ya está desplegado en Render y conectado a Neon, poner MCP en producción toma menos de 5 minutos siguiendo este orden exacto.
+        </p>
+      </div>
+
+      <div class="pipeline" style="margin-bottom: 1.2rem;">
+        <div class="pipe-step amber">
+          <span class="pipe-num">Paso 1 &bull; Seguridad</span>
+          <div class="pipe-title">Auditar <code>git status</code></div>
+          <div class="pipe-desc">Confirmar que <code>.env</code> NO aparezca para commit y que <code>mcp_api_key</code> en Postman JSON siga en <code>""</code>.</div>
+        </div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-step emerald">
+          <span class="pipe-num">Paso 2 &bull; Render UI</span>
+          <div class="pipe-title">Crear <code>MCP_API_KEY</code></div>
+          <div class="pipe-desc">Web Service &rarr; <strong>Environment</strong> &rarr; Add Variable <code>MCP_API_KEY</code> con una clave fuerte y distinta a local.</div>
+        </div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-step">
+          <span class="pipe-num">Paso 3 &bull; Git Push</span>
+          <div class="pipe-title">Push a <code>main</code></div>
+          <div class="pipe-desc">Render detecta el commit, ejecuta <code>npm install</code> (instala MCP SDK + Zod) y redespliega automáticamente.</div>
+        </div>
+        <div class="pipe-arrow">&rarr;</div>
+        <div class="pipe-step purple">
+          <span class="pipe-num">Paso 4 &bull; Verificar</span>
+          <div class="pipe-title">Probar URL HTTPS</div>
+          <div class="pipe-desc">Cambiar <code>base_url</code> en Postman a <code>https://tu-backend.onrender.com</code> y probar <code>/api/health</code> + <code>/mcp</code>.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-emerald">
+          <div class="card-title">💻 Comandos exactos de despliegue y verificación</div>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre><span class="hl-comment"># 1. Revisar archivos antes de subir (verificar que .env NO esté)</span>
+git status
+
+<span class="hl-comment"># 2. Confirmar y subir cambios a main</span>
+git add .
+git commit -m <span class="hl-str">"feat(mcp): implementar servidor MCP stateless, colección Postman y docs"</span>
+git push origin main
+
+<span class="hl-comment"># 3. Verificar MCP en producción desde CLI (reemplaza tu URL y clave)</span>
+npx @modelcontextprotocol/inspector --cli https://tu-backend.onrender.com/mcp \
+  --transport http \
+  --header <span class="hl-str">"x-api-key: TU_CLAVE_DE_RENDER"</span> \
+  --method tools/list</pre>
+          </div>
+        </div>
+
+        <div class="card border-blue">
+          <div class="card-title">☁️ Variables de entorno en Render y detalles clave</div>
+          <ul>
+            <li><strong>Variables requeridas en Render &rarr; Environment:</strong>
+              <ul>
+                <li><code>DATABASE_URL</code> (ya configurada hacia Neon)</li>
+                <li><code>JWT_SECRET</code> (ya configurada para REST)</li>
+                <li><code>MCP_API_KEY</code> (<strong>nueva</strong>, ej. generada con <code>openssl rand -hex 24</code>)</li>
+              </ul>
+            </li>
+            <li><strong>Build Command recomendado en Render:</strong> <code>npm install &amp;&amp; npx prisma generate</code> (garantiza que el cliente Prisma 7 esté generado en cada deploy).</li>
+            <li><strong>Ventaja de Stateless en Render Free Tier:</strong> Cuando Render suspende la instancia por inactividad (<em>cold start</em>), al volver a despertar no se pierde ninguna sesión MCP porque cada <code>POST /mcp</code> es independiente.</li>
+            <li><strong>Verificación final:</strong> Comprueba en los <em>Logs</em> de Render que NO aparezca el warning de <code>MCP_API_KEY no está definido</code> y prueba en Postman el request <code>3. Seguridad - Sin x-api-key</code> esperando <code>401</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 10: CONECTAR UN FRONTEND — ARQUITECTURA SEGURA               -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="10. Frontend Arq." data-section="frontend">
+      <div class="slide-header">
+        <span class="slide-step purple">Bloque 4 &bull; Conectar un Frontend después (1/3)</span>
+        <h1 class="slide-title">10. Conectar un Frontend: ¡La arquitectura correcta (y qué NO hacer)!</h1>
+        <p class="slide-subtitle">
+          Un error muy común al conectar un Frontend Web (React, Next.js, Vue, Angular) con un servidor MCP es intentar
+          llamar a <code>/mcp</code> o al LLM directamente desde el navegador. Veamos por qué eso es peligroso y cuál es el patrón profesional.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-rose">
+          <div class="card-title">❌ Arquitectura INSEGURA (Nunca hagas esto)</div>
+          <div class="flow-node rose">
+            <h4>Navegador (React / Vue) &rarr; directo a LLM + directo a <code>POST /mcp</code></h4>
+            <p>El navegador tendría que conocer tu <code>MCP_API_KEY</code> y tu <code>GEMINI_API_KEY</code> / <code>OPENAI_API_KEY</code> en el código JavaScript del cliente.</p>
+          </div>
+          <ul style="margin-top: 0.75rem;">
+            <li><strong>Robo trivial de claves:</strong> Cualquier persona abre <strong>DevTools (F12 &rarr; Network)</strong> y copia tu <code>x-api-key</code> en 3 segundos.</li>
+            <li><strong>Acceso total sin control de roles:</strong> Con esa clave podrían ejecutar <code>crear_usuario</code> con <code>esSuperAdmin: true</code> o suspender fraternidades ajenas.</li>
+            <li><strong>El navegador no es un LLM:</strong> Un frontend web no "razona" qué tool llamar ni arma loops de <em>tool calling</em>; necesita un modelo IA orquestador en medio.</li>
+          </ul>
+        </div>
+
+        <div class="card border-emerald">
+          <div class="card-title">✅ Arquitectura PROFESIONAL (Híbrida + BFF Agente IA)</div>
+          <div class="flow-node">
+            <h4>Camino 1 — Pantallas CRUD (Tablas, Formularios, Login, QR)</h4>
+            <p><strong>Frontend</strong> &rarr; (<code>JWT Bearer</code>) &rarr; <strong>REST API</strong> (<code>/api/auth</code>, <code>/api/admin</code>, <code>/api/users</code>) &rarr; <strong>Neon</strong>.</p>
+          </div>
+          <div class="flow-node purple">
+            <h4>Camino 2 — Chat / Copiloto IA (Consultas en lenguaje natural)</h4>
+            <p><strong>Frontend (Chat UI)</strong> &rarr; envía mensaje + <code>JWT Bearer</code> a un <strong>Backend BFF / Agent API</strong> (ej. <code>POST /api/assistant/chat</code> en tu propio Express o en un Route Handler de Next.js).</p>
+          </div>
+          <div class="flow-node emerald">
+            <h4>Orquestación privada en el servidor (BFF)</h4>
+            <p>El <strong>BFF</strong> valida el JWT, guarda secretas las claves (<code>GEMINI_API_KEY</code> / <code>OPENAI_API_KEY</code> y <code>MCP_API_KEY</code>), ejecuta el <strong>Cliente MCP</strong> contra <code>POST /mcp</code> y devuelve solo la respuesta final al Frontend.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout purple">
+        <strong>Resumen clave:</strong> Tu <strong>Frontend</strong> nunca habla directamente con <code>/mcp</code> ni guarda <code>MCP_API_KEY</code>. El Frontend habla con tu backend usando el <strong>JWT del usuario logueado</strong>; y es el backend (o Next.js Server / BFF) quien actúa como <strong>Host/Cliente MCP + LLM</strong>.
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 11: FLUJO END-TO-END FRONTEND -> BFF -> LLM -> MCP -> NEON   -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="11. Flujo IA E2E" data-section="frontend">
+      <div class="slide-header">
+        <span class="slide-step purple">Bloque 4 &bull; Conectar un Frontend después (2/3)</span>
+        <h1 class="slide-title">11. Flujo paso a paso: De una pregunta en el Frontend a Neon</h1>
+        <p class="slide-subtitle">
+          Ejemplo real: un Super Admin entra a tu panel web y escribe en el chat:
+          <em>"¿Qué fraternidades están suspendidas o en gracia y cuántos planes tenemos activos?"</em>
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-purple">
+          <div class="card-title">🔢 Los 7 pasos de la ejecución en tiempo real</div>
+          <ol>
+            <li><strong>Frontend (React/Next.js):</strong> Envía <code>POST /api/assistant/chat</code> con <code>Authorization: Bearer &lt;JWT&gt;</code> y <code>{ message: "..." }</code>.</li>
+            <li><strong>Middleware JWT en BFF:</strong> Verifica el token y confirma que <code>req.user.esSuperAdmin === true</code> (o filtra qué tools puede usar según su rol).</li>
+            <li><strong>Conexión Cliente MCP (privada):</strong> El BFF conecta <code>Client</code> + <code>StreamableHTTPClientTransport</code> hacia <code>https://tu-backend.onrender.com/mcp</code> con <code>x-api-key</code> y obtiene <code>tools/list</code>.</li>
+            <li><strong>Llamada al LLM (Gemini / Claude / OpenAI):</strong> El BFF envía el mensaje del usuario + las 10 definiciones de tools al modelo IA.</li>
+            <li><strong>Tool Calling automático:</strong> El LLM responde pidiendo ejecutar <code>listar_fraternidades</code> y <code>listar_planes</code>. El BFF ejecuta <code>client.callTool(...)</code> contra <code>POST /mcp</code> &rarr; Prisma consulta Neon.</li>
+            <li><strong>Síntesis de respuesta:</strong> El BFF entrega el JSON real de Neon al LLM; el LLM redacta un resumen claro en español con cifras reales (cero alucinaciones).</li>
+            <li><strong>Render en Frontend:</strong> El BFF responde (idealmente en <strong>streaming</strong>) y el Frontend muestra el mensaje formateado con Markdown/tablas.</li>
+          </ol>
+        </div>
+
+        <div class="card border-blue">
+          <div class="card-title">💻 Ejemplo de cómo el BFF se conecta a tu <code>/mcp</code></div>
+          <p>Usando el cliente oficial incluido en el mismo <code>@modelcontextprotocol/sdk</code> que ya instalaste:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre><span class="hl-kw">import</span> { Client } <span class="hl-kw">from</span> <span class="hl-str">"@modelcontextprotocol/sdk/client/index.js"</span>;
+<span class="hl-kw">import</span> { StreamableHTTPClientTransport } <span class="hl-kw">from</span>
+  <span class="hl-str">"@modelcontextprotocol/sdk/client/streamableHttp.js"</span>;
+
+<span class="hl-kw">const</span> transport = <span class="hl-kw">new</span> StreamableHTTPClientTransport(
+  <span class="hl-kw">new</span> URL(process.env.MCP_SERVER_URL), <span class="hl-comment">// https://tu-backend.onrender.com/mcp</span>
+  {
+    requestInit: {
+      headers: { <span class="hl-str">"x-api-key"</span>: process.env.MCP_API_KEY },
+    },
+  }
+);
+
+<span class="hl-kw">const</span> mcpClient = <span class="hl-kw">new</span> Client({ name: <span class="hl-str">"fraternidades-bff"</span>, version: <span class="hl-str">"1.0.0"</span> });
+<span class="hl-kw">await</span> mcpClient.connect(transport);
+
+<span class="hl-comment">// 1. Descubrir herramientas dinámicamente</span>
+<span class="hl-kw">const</span> { tools } = <span class="hl-kw">await</span> mcpClient.listTools();
+
+<span class="hl-comment">// 2. Ejecutar la tool que el LLM decida</span>
+<span class="hl-kw">const</span> result = <span class="hl-kw">await</span> mcpClient.callTool({
+  name: <span class="hl-str">"listar_fraternidades"</span>,
+  arguments: {},
+});
+
+<span class="hl-kw">await</span> mcpClient.close();</pre>
+          </div>
+          <div class="callout emerald" style="margin-top: 0.75rem;">
+            <strong>Atajo productivo:</strong> Si usas <strong>Next.js</strong> o <strong>Node</strong>, librerías como <strong>Vercel AI SDK</strong> (<code>ai</code> + <code>@ai-sdk/mcp</code> + <code>@ai-sdk/google</code>) resuelven todo el ciclo de <em>tool calling</em> y el streaming hacia React con el hook <code>useChat()</code> en ~30 líneas.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- SLIDE 12: CHECKLIST COMPLETO PARA EL FRONTEND + ROADMAP            -->
+    <!-- ================================================================== -->
+    <section class="slide" data-title="12. Checklist UI" data-section="frontend">
+      <div class="slide-header">
+        <span class="slide-step purple">Bloque 4 &bull; Conectar un Frontend después (3/3)</span>
+        <h1 class="slide-title">12. Checklist técnico: ¿Qué necesita exactamente tu Frontend?</h1>
+        <p class="slide-subtitle">
+          Lista completa de piezas técnicas, de seguridad, de red y de experiencia de usuario (UX) para construir
+          el Frontend conectado a tu plataforma híbrida REST + MCP.
+        </p>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1.15rem;">
+        <div class="card border-blue">
+          <div class="card-title">🎨 1. Interfaz y Experiencia de Usuario (UI/UX)</div>
+          <ul>
+            <li><strong>Stack sugerido:</strong> React (Vite o <strong>Next.js App Router</strong>) + Tailwind CSS. (Con Next.js obtienes los <em>Route Handlers</em> del BFF en el mismo proyecto).</li>
+            <li><strong>Pantallas REST clásicas:</strong> Login, Dashboard de Fraternidades, Catálogos, Planes, Usuarios y Auditoría (consumen <code>/api/*</code> con respuesta inmediata).</li>
+            <li><strong>Widget / Página de Copiloto IA:</strong> Historial de chat, renderizado Markdown (tablas y listas), soporte de <strong>streaming</strong> palabra por palabra y badges visuales tipo <em>"Consultando herramienta: listar_fraternidades..."</em>.</li>
+            <li><strong>Confirmación humana (Human-in-the-Loop):</strong> Antes de ejecutar tools destructivas o de escritura (<code>cambiar_estado_fraternidad</code>, <code>crear_usuario</code>), mostrar un botón de confirmación en la UI.</li>
+          </ul>
+        </div>
+
+        <div class="card border-amber">
+          <div class="card-title">🔐 2. Seguridad, Auth y Variables de Entorno</div>
+          <ul>
+            <li><strong>Variables en el Frontend (públicas):</strong> SOLO <code>VITE_API_URL</code> o <code>NEXT_PUBLIC_API_URL</code> apuntando a tu backend en Render.</li>
+            <li><strong>Variables SOLO en Backend/BFF (secretas):</strong> <code>MCP_API_KEY</code>, <code>GEMINI_API_KEY</code> / <code>OPENAI_API_KEY</code>, <code>JWT_SECRET</code>, <code>DATABASE_URL</code>.</li>
+            <li><strong>Autenticación del usuario:</strong> Guardar/enviar el JWT obtenido en <code>POST /api/auth/login</code> (preferiblemente en cookie <code>HttpOnly</code> o header <code>Authorization: Bearer</code>) tanto para REST como para <code>POST /api/assistant/chat</code>.</li>
+            <li><strong>Control de acceso por rol (RBAC):</strong> En el BFF, exponer las 10 tools actuales solo si <code>req.user.esSuperAdmin === true</code>; cuando agregues tools de Presidente/Fraterno, filtrar por su <code>fraternidadId</code> (aislamiento multi-tenant).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card border-emerald">
+          <div class="card-title">🌐 3. Ajuste de CORS para producción</div>
+          <p>Cuando despliegues tu Frontend (por ej. en <strong>Vercel</strong> o <strong>Render Static Site</strong>), conviene endurecer <code>origin</code> en <code>src/index.js</code>:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+            <pre><span class="hl-kw">const</span> allowedOrigins = [
+  <span class="hl-str">"http://localhost:5173"</span>,          <span class="hl-comment">// Vite local</span>
+  <span class="hl-str">"http://localhost:3001"</span>,          <span class="hl-comment">// Next.js local</span>
+  <span class="hl-str">"https://tu-frontend.vercel.app"</span>, <span class="hl-comment">// Producción</span>
+];
+app.use(cors({
+  origin: allowedOrigins,
+  allowedHeaders: [
+    <span class="hl-str">"Content-Type"</span>, <span class="hl-str">"Authorization"</span>,
+    <span class="hl-str">"x-api-key"</span>, <span class="hl-str">"mcp-session-id"</span>, <span class="hl-str">"mcp-protocol-version"</span>
+  ],
+  exposedHeaders: [<span class="hl-str">"mcp-session-id"</span>],
+}));</pre>
+          </div>
+        </div>
+
+        <div class="card border-purple">
+          <div class="card-title">🗺️ 4. Hoja de ruta recomendada (4 Fases)</div>
+          <div class="flow-node emerald" style="margin-top: 0.35rem;">
+            <h4>Fase 1 (Ahora) — Producción en Render</h4>
+            <p>Agregar <code>MCP_API_KEY</code> en Render, hacer <code>git push</code> y validar con Postman + Inspector contra la URL HTTPS.</p>
+          </div>
+          <div class="flow-node" style="margin-top: 0.5rem;">
+            <h4>Fase 2 — Frontend Base (REST + JWT)</h4>
+            <p>Crear app React/Next.js con Login y pantallas administrativas consumiendo <code>/api/auth</code>, <code>/api/admin</code> y <code>/api/users</code>.</p>
+          </div>
+          <div class="flow-node amber" style="margin-top: 0.5rem;">
+            <h4>Fase 3 — Endpoint Agente IA (BFF + Cliente MCP)</h4>
+            <p>Añadir <code>POST /api/assistant/chat</code> (protegido con JWT) que conecte un LLM (Gemini/OpenAI/Claude) con tu servidor <code>/mcp</code>.</p>
+          </div>
+          <div class="flow-node purple" style="margin-top: 0.5rem;">
+            <h4>Fase 4 — Copiloto IA en UI con Streaming y RBAC</h4>
+            <p>Integrar el panel lateral de chat en el dashboard, indicadores de tools ejecutadas y confirmaciones antes de cambios críticos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">&larr; Anterior</button>
+    <span class="slide-counter" id="slideCounter">Diapositiva 1 de 12</span>
+    <button class="nav-btn primary" id="nextBtn" onclick="changeSlide(1)">Siguiente &rarr;</button>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const pillsContainer = document.getElementById("slidePills");
+    const progressFill = document.getElementById("progressFill");
+    const slideCounter = document.getElementById("slideCounter");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    let currentIndex = 0;
+
+    slides.forEach((slide, idx) => {
+      const btn = document.createElement("button");
+      const sec = slide.dataset.section || "impl";
+      btn.className = `pill-btn sec-${sec}` + (idx === 0 ? " active" : "");
+      btn.textContent = slide.dataset.title;
+      btn.onclick = () => goToSlide(idx);
+      pillsContainer.appendChild(btn);
+    });
+
+    function goToSlide(index, updateHash = true) {
+      if (index < 0 || index >= slides.length) return;
+      slides[currentIndex].classList.remove("active");
+      pillsContainer.children[currentIndex].classList.remove("active");
+
+      currentIndex = index;
+
+      slides[currentIndex].classList.add("active");
+      pillsContainer.children[currentIndex].classList.add("active");
+
+      const pct = ((currentIndex + 1) / slides.length) * 100;
+      progressFill.style.width = pct + "%";
+      slideCounter.textContent = `Diapositiva ${currentIndex + 1} de ${slides.length} — ${slides[currentIndex].dataset.title}`;
+
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === slides.length - 1;
+
+      if (updateHash) {
+        history.replaceState(null, "", `#slide-${currentIndex + 1}`);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function changeSlide(delta) {
+      goToSlide(currentIndex + delta);
+    }
+
+    function copyCode(button) {
+      const pre = button.parentElement.querySelector("pre");
+      if (!pre) return;
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const original = button.textContent;
+        button.textContent = "¡Copiado!";
+        setTimeout(() => { button.textContent = original; }, 1400);
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "ArrowRight") changeSlide(1);
+      if (e.key === "ArrowLeft") changeSlide(-1);
+      if (e.key === "Home") goToSlide(0);
+      if (e.key === "End") goToSlide(slides.length - 1);
+    });
+
+    // Sincronizar con hash de URL si existe (#slide-N)
+    const match = window.location.hash.match(/^#slide-(\d+)$/);
+    const initialSlide = match ? Math.min(Math.max(parseInt(match[1], 10) - 1, 0), slides.length - 1) : 0;
+    goToSlide(initialSlide, false);
+  </script>
+</body>
+</html>
