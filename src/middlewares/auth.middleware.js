@@ -1,63 +1,53 @@
 import prisma from "../lib/prisma.js";
-import { verifyJwt } from "../lib/jwt.js";
+import { verifyAccessToken } from "../lib/jwt.js";
+import { ACCESS_COOKIE_NAME } from "../lib/cookies.js";
 
-/**
- * 1. Middleware base: Verifica el token JWT en Authorization: Bearer <token>
- * Inyecta req.user con el payload del token ({ sub, email, esSuperAdmin, membresias })
- */
-export function verifyToken(req, res, next) {
-  const authHeader = req.headers.authorization;
+function authenticateFromCookie(req, res) {
+  const token = req.cookies?.[ACCESS_COOKIE_NAME];
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({
-      error: "No autenticado. Debes enviar el header Authorization: Bearer <token>.",
+  if (!token) {
+    res.status(401).json({
+      error: "No autenticado. Inicia sesión para obtener una cookie de acceso válida.",
     });
+    return false;
   }
 
-  const token = authHeader.split(" ")[1];
-
   try {
-    const decoded = verifyJwt(token);
+    const decoded = verifyAccessToken(token);
     req.user = {
       id: decoded.sub,
       email: decoded.email,
       esSuperAdmin: Boolean(decoded.esSuperAdmin),
       membresias: decoded.membresias ?? [],
     };
-    return next();
+    return true;
   } catch (_error) {
-    return res.status(401).json({
-      error: "Token JWT inválido o expirado.",
+    res.status(401).json({
+      error: "Access token inválido o expirado.",
     });
+    return false;
   }
 }
 
 /**
+ * 1. Middleware base: Verifica el access token JWT en la cookie HttpOnly (access_token)
+ * Inyecta req.user con el payload del token ({ id, email, esSuperAdmin, membresias })
+ */
+export function verifyToken(req, res, next) {
+  if (!authenticateFromCookie(req, res)) {
+    return;
+  }
+  return next();
+}
+
+/**
  * 2. Middleware Nivel Plataforma (Módulo 1):
- * Verifica el JWT y confirma en base de datos que el usuario esté activo y sea Super Admin.
+ * Verifica el JWT desde cookie HttpOnly y confirma en base de datos que el usuario esté activo y sea Super Admin.
  */
 export async function requireSuperAdmin(req, res, next) {
   // Si verifyToken aún no corrió, lo ejecutamos primero
-  if (!req.user) {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        error: "No autenticado. Envía Authorization: Bearer <token>.",
-      });
-    }
-    try {
-      const decoded = verifyJwt(authHeader.split(" ")[1]);
-      req.user = {
-        id: decoded.sub,
-        email: decoded.email,
-        esSuperAdmin: Boolean(decoded.esSuperAdmin),
-        membresias: decoded.membresias ?? [],
-      };
-    } catch (_error) {
-      return res.status(401).json({
-        error: "Token JWT inválido o expirado.",
-      });
-    }
+  if (!req.user && !authenticateFromCookie(req, res)) {
+    return;
   }
 
   try {

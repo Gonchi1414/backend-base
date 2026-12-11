@@ -2,18 +2,8 @@
   "info": {
     "_postman_id": "10000000-0000-4000-a000-000000000001",
     "name": "01 - Módulo 1: Administración Global 100% (UC1 a UC9)",
-    "description": "Colección completa del Módulo 1 (Super Admin) mapeada 1 a 1 con los 9 Casos de Uso y diagramas de `docs/modulo1/diagramas_del_modulo_1_super_admin.md`.\n\nUsa automáticamente `Authorization: Bearer {{jwt_token}}`.",
+    "description": "Colección completa del Módulo 1 (Super Admin) mapeada 1 a 1 con los 9 Casos de Uso y diagramas de `docs/modulo1/diagramas_del_modulo_1_super_admin.md`.\n\nUsa automáticamente la cookie HttpOnly `access_token` obtenida tras ejecutar Login en la colección 00.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{jwt_token}}",
-        "type": "string"
-      }
-    ]
   },
   "variable": [
     {

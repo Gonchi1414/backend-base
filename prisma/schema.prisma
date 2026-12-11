@@ -39,6 +39,24 @@ model User {
   membresias       Membresia[]
   pagosRegistrados PagoPlataforma[]
   auditorias       AuditoriaLog[]
+  refreshTokens    RefreshToken[]
+}
+
+model RefreshToken {
+  id                  Int       @id @default(autoincrement())
+  tokenHash           String    @unique
+  userId              Int
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedByTokenHash String?
+  userAgent           String?
+  ipAddress           String?
+  createdAt           DateTime  @default(now())
+
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Danza {

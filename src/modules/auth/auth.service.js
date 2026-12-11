@@ -1,8 +1,24 @@
 import bcrypt from "bcryptjs";
 import prisma from "../../lib/prisma.js";
-import { signToken } from "../../lib/jwt.js";
+import {
+  signAccessToken,
+  generateRefreshToken,
+  hashToken,
+  REFRESH_TOKEN_MAX_AGE_MS,
+} from "../../lib/jwt.js";
 
 const SALT_ROUNDS = 10;
+
+const userAuthInclude = {
+  membresias: {
+    include: {
+      rol: true,
+      fraternidad: {
+        select: { id: true, nombre: true, slug: true, estado: true },
+      },
+    },
+  },
+};
 
 export async function hashPassword(plainPassword) {
   return bcrypt.hash(plainPassword, SALT_ROUNDS);
@@ -15,7 +31,7 @@ export async function verifyPassword(plainPassword, storedPassword) {
   return plainPassword === storedPassword;
 }
 
-function formatUserAuthResponse(user) {
+function buildUserAndAccessToken(user) {
   const membresias = (user.membresias ?? []).map((m) => ({
     membresiaId: m.id,
     fraternidadId: m.fraternidadId,
@@ -26,7 +42,7 @@ function formatUserAuthResponse(user) {
     estadoMembresia: m.estado,
   }));
 
-  const token = signToken({
+  const accessToken = signAccessToken({
     sub: user.id,
     email: user.email,
     esSuperAdmin: user.esSuperAdmin,
@@ -37,7 +53,7 @@ function formatUserAuthResponse(user) {
   });
 
   return {
-    token,
+    accessToken,
     user: {
       id: user.id,
       ci: user.ci,
@@ -51,19 +67,33 @@ function formatUserAuthResponse(user) {
   };
 }
 
-export async function loginUser({ email, password }) {
+async function issueSession(user, { userAgent, ipAddress } = {}) {
+  const { accessToken, user: publicUser } = buildUserAndAccessToken(user);
+  const refreshToken = generateRefreshToken();
+  const tokenHash = hashToken(refreshToken);
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_MAX_AGE_MS);
+
+  await prisma.refreshToken.create({
+    data: {
+      tokenHash,
+      userId: user.id,
+      expiresAt,
+      userAgent: userAgent ? String(userAgent).slice(0, 512) : null,
+      ipAddress: ipAddress ? String(ipAddress).slice(0, 128) : null,
+    },
+  });
+
+  return {
+    accessToken,
+    refreshToken,
+    user: publicUser,
+  };
+}
+
+export async function loginUser({ email, password }, metadata = {}) {
   const user = await prisma.user.findUnique({
     where: { email },
-    include: {
-      membresias: {
-        include: {
-          rol: true,
-          fraternidad: {
-            select: { id: true, nombre: true, slug: true, estado: true },
-          },
-        },
-      },
-    },
+    include: userAuthInclude,
   });
 
   if (!user || !user.activo) {
@@ -75,16 +105,13 @@ export async function loginUser({ email, password }) {
     return null;
   }
 
-  return formatUserAuthResponse(user);
+  return issueSession(user, metadata);
 }
 
-export async function bootstrapSuperAdmin({
-  ci,
-  email,
-  name,
-  password,
-  telefono,
-}) {
+export async function bootstrapSuperAdmin(
+  { ci, email, name, password, telefono },
+  metadata = {}
+) {
   const hashedPassword = await hashPassword(password);
 
   const user = await prisma.user.upsert({
@@ -106,19 +133,154 @@ export async function bootstrapSuperAdmin({
       esSuperAdmin: true,
       activo: true,
     },
+    include: userAuthInclude,
+  });
+
+  return issueSession(user, metadata);
+}
+
+export async function refreshSession(rawRefreshToken, metadata = {}) {
+  if (!rawRefreshToken) {
+    return {
+      ok: false,
+      status: 401,
+      error: "No se encontró el refresh token.",
+    };
+  }
+
+  const tokenHash = hashToken(rawRefreshToken);
+  const storedToken = await prisma.refreshToken.findUnique({
+    where: { tokenHash },
     include: {
-      membresias: {
-        include: {
-          rol: true,
-          fraternidad: {
-            select: { id: true, nombre: true, slug: true, estado: true },
-          },
-        },
+      user: {
+        include: userAuthInclude,
       },
     },
   });
 
-  return formatUserAuthResponse(user);
+  if (!storedToken) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Refresh token inválido.",
+    };
+  }
+
+  const now = new Date();
+
+  if (storedToken.revokedAt) {
+    // Detección de reutilización: revocar todas las sesiones activas del usuario
+    await prisma.refreshToken.updateMany({
+      where: { userId: storedToken.userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return {
+      ok: false,
+      status: 401,
+      error:
+        "Refresh token ya revocado o reutilizado. Por seguridad se cerraron tus sesiones activas.",
+    };
+  }
+
+  if (storedToken.expiresAt <= now) {
+    await prisma.refreshToken.updateMany({
+      where: { id: storedToken.id, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return {
+      ok: false,
+      status: 401,
+      error: "Refresh token expirado. Inicia sesión nuevamente.",
+    };
+  }
+
+  if (!storedToken.user || !storedToken.user.activo) {
+    await prisma.refreshToken.updateMany({
+      where: { userId: storedToken.userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    return {
+      ok: false,
+      status: 401,
+      error: "Usuario inactivo o no encontrado.",
+    };
+  }
+
+  const newRefreshToken = generateRefreshToken();
+  const newTokenHash = hashToken(newRefreshToken);
+  const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_MAX_AGE_MS);
+
+  const rotated = await prisma.$transaction(async (tx) => {
+    const updated = await tx.refreshToken.updateMany({
+      where: { id: storedToken.id, revokedAt: null },
+      data: {
+        revokedAt: now,
+        replacedByTokenHash: newTokenHash,
+      },
+    });
+
+    if (updated.count === 0) {
+      await tx.refreshToken.updateMany({
+        where: { userId: storedToken.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      return false;
+    }
+
+    await tx.refreshToken.create({
+      data: {
+        tokenHash: newTokenHash,
+        userId: storedToken.userId,
+        expiresAt: newExpiresAt,
+        userAgent: metadata.userAgent
+          ? String(metadata.userAgent).slice(0, 512)
+          : null,
+        ipAddress: metadata.ipAddress
+          ? String(metadata.ipAddress).slice(0, 128)
+          : null,
+      },
+    });
+
+    return true;
+  });
+
+  if (!rotated) {
+    return {
+      ok: false,
+      status: 401,
+      error:
+        "Refresh token ya utilizado. Inicia sesión nuevamente por seguridad.",
+    };
+  }
+
+  const { accessToken, user: publicUser } = buildUserAndAccessToken(
+    storedToken.user
+  );
+
+  return {
+    ok: true,
+    accessToken,
+    refreshToken: newRefreshToken,
+    user: publicUser,
+  };
+}
+
+export async function revokeRefreshToken(rawRefreshToken) {
+  if (!rawRefreshToken) {
+    return;
+  }
+  const tokenHash = hashToken(rawRefreshToken);
+  await prisma.refreshToken.updateMany({
+    where: { tokenHash, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+export async function revokeAllUserRefreshTokens(userId) {
+  await prisma.refreshToken.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
 }
 
 export async function getAuthenticatedProfile(userId) {
